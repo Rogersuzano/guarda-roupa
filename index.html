@@ -52,7 +52,7 @@ nav button{flex:1}nav button.on{background:var(--ac);color:var(--ac-tx);border-c
 <body>
 <main>
 <div class="top-bar">
-  <h1 style="margin:0">👕 Guarda-roupa <small style="font-size:.75rem;color:var(--mut)">v6</small></h1>
+  <h1 style="margin:0">👕 Guarda-roupa <small style="font-size:.75rem;color:var(--mut)">v7</small></h1>
   <span class="sync-pill" id="syncBadge">💾 Local</span>
 </div>
 
@@ -110,12 +110,13 @@ nav button{flex:1}nav button.on{background:var(--ac);color:var(--ac-tx);border-c
 
   <div class="box">
     <h3 style="margin-top:0">⚡ Cloudflare Worker URL (Provador Direto Grátis)</h3>
-    <p class="mut">Seu Worker já está pré-configurado abaixo para gerar as fotos direto no app usando FLUX.2.</p>
+    <p class="mut">Link do seu Worker da Cloudflare configurado abaixo:</p>
     <div class="row" style="margin-top:8px">
       <input id="cfUrl" type="url" placeholder="https://provador.roger-suz.workers.dev">
     </div>
     <div class="row">
       <button class="p" id="saveCf">Salvar Worker</button>
+      <button id="testCf">Testar Worker</button>
       <button class="d" id="delCf">Apagar</button>
     </div>
     <p class="mut" id="cfStatus"></p>
@@ -401,12 +402,12 @@ function loadSettings() {
   $("keyStatus").textContent = k ? "✅ API Key salva neste aparelho." : "⚠️ Sem API Key: cole sua chave AIza... acima e clique em Salvar.";
 
   let cf = localStorage.getItem("cf_worker_url");
-  if (!cf) {
+  if (cf === null) {
     cf = DEFAULT_CF_WORKER;
     localStorage.setItem("cf_worker_url", cf);
   }
   $("cfUrl").value = cf;
-  $("cfStatus").textContent = cf ? "✅ Worker Cloudflare ativo! O provador direto no app vai usar ele primeiro." : "ℹ️ Desativado: usando apenas envio para o Gemini.";
+  $("cfStatus").textContent = cf ? "✅ Worker configurado! Clique em 'Testar Worker' para confirmar o binding AI." : "ℹ️ Desativado: usando apenas envio para o Gemini.";
 }
 $("saveCf").onclick = () => {
   const v = $("cfUrl").value.trim().replace(/\/$/, "");
@@ -417,6 +418,28 @@ $("saveCf").onclick = () => {
 $("delCf").onclick = () => {
   localStorage.setItem("cf_worker_url", "");
   loadSettings();
+};
+$("testCf").onclick = async () => {
+  const cf = $("cfUrl").value.trim().replace(/\/$/, "");
+  if (!cf) { $("cfStatus").textContent = "⚠️ Cole a URL do Worker primeiro."; return; }
+  localStorage.setItem("cf_worker_url", cf);
+  $("cfStatus").textContent = "⏳ Testando conexão com o Worker...";
+  try {
+    const r = await fetch(cf);
+    const txt = await r.text();
+    try {
+      const j = JSON.parse(txt);
+      if (j.ai_bound) {
+        $("cfStatus").textContent = "✅ " + j.message;
+      } else {
+        $("cfStatus").textContent = "❌ " + (j.message || txt);
+      }
+    } catch (e) {
+      $("cfStatus").textContent = "⚠️ Worker respondeu, mas você ainda não colou o código novo do worker.js lá na Cloudflare.";
+    }
+  } catch (err) {
+    $("cfStatus").textContent = "❌ Erro de rede/CORS: " + err.message;
+  }
 };
 
 $("saveKey").onclick = () => {
@@ -742,7 +765,13 @@ async function gerarViaCloudflare(c, cfUrl) {
   fd.append("input_image_3", dataUrlToBlob(p3), "3.jpg");
 
   const res = await fetch(cfUrl, { method: "POST", body: fd });
-  const data = await res.json();
+  const rawTxt = await res.text();
+  let data;
+  try {
+    data = JSON.parse(rawTxt);
+  } catch (e) {
+    throw new Error(`Worker respondeu HTML/Texto (você colou o worker.js lá?): ${rawTxt.slice(0, 60)}`);
+  }
   if (!res.ok || !data.image) {
     throw new Error(data.error || `Erro Cloudflare (${res.status})`);
   }
@@ -818,8 +847,8 @@ window.vestirHibrido = async idx => {
       <img src="${imgUrl}" class="tryon-img">
     `;
   } catch (err) {
-    resBox.innerHTML = `<p class="mut">⚠️ Cloudflare indisponível ou cota diária atingida (<i>${err.message.slice(0, 70)}</i>). Redirecionando automaticamente para o <b>Gemini</b>...</p>`;
-    await new Promise(r => setTimeout(r, 900));
+    resBox.innerHTML = `<p class="mut">⚠️ Motivo Cloudflare: <b>${err.message}</b><br>Redirecionando para o <b>Gemini</b>...</p>`;
+    await new Promise(r => setTimeout(r, 1400));
     await window.enviarParaGemini(idx);
   } finally {
     btn.disabled = false;
