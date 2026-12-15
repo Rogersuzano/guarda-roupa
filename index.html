@@ -34,7 +34,7 @@ nav button{flex:1}nav button.on{background:var(--ac);color:var(--ac-tx);border-c
 .look{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
 .look img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;background:var(--bd)}
 .look span{display:block;font-size:.78rem;margin-top:4px;line-height:1.2}
-.tryon-img{width:100%;max-height:460px;object-fit:contain;border-radius:10px;margin-top:10px;background:var(--bd);display:block}
+.tryon-img{width:100%;max-height:460px;object-fit:contain;border-radius:10px;margin-top:10px;background:var(--bd);display:block;border:1px solid var(--bd)}
 .hidden{display:none!important}
 #md{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center;z-index:20}
 #md.on{display:flex}
@@ -44,6 +44,7 @@ nav button{flex:1}nav button.on{background:var(--ac);color:var(--ac-tx);border-c
 .box{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:14px}
 #basePrev{width:140px;height:180px;object-fit:cover;border-radius:10px;background:var(--bd);display:block;margin:8px 0}
 .badge{display:inline-block;padding:2px 8px;border-radius:6px;font-size:.75rem;font-weight:600;margin-bottom:6px;background:var(--bd)}
+.badge.ok{background:var(--ac);color:var(--ac-tx)}
 .top-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
 .sync-pill{font-size:.78rem;padding:4px 9px;border-radius:99px;background:var(--card);border:1px solid var(--bd);color:var(--mut)}
 </style>
@@ -91,14 +92,14 @@ nav button{flex:1}nav button.on{background:var(--ac);color:var(--ac-tx);border-c
   </div>
   <p class="mut" id="msg"></p>
   <div id="out"></div>
-  <h2>Favoritos</h2>
+  <h2>Looks Salvos / Provados</h2>
   <div id="favs"></div>
 </section>
 
 <section id="s3" class="hidden">
   <div class="box">
     <h3 style="margin-top:0">☁️ Sincronização na Nuvem (Firebase)</h3>
-    <p class="mut" id="authStatus">Entre com sua conta Google para sincronizar suas peças, favoritos e foto base entre celular e computador.</p>
+    <p class="mut" id="authStatus">Entre com sua conta Google para sincronizar suas peças, looks salvos e foto base entre celular e computador.</p>
     <div class="row" style="margin-top:8px">
       <button class="p" id="btnLogin">Entrar com Google</button>
       <button id="btnSyncUp" class="hidden">⬆️ Enviar peças locais</button>
@@ -141,7 +142,6 @@ nav button{flex:1}nav button.on{background:var(--ac);color:var(--ac-tx);border-c
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js";
 import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js";
-import { Client } from "https://cdn.jsdelivr.net/npm/@gradio/client/dist/index.min.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDAg-djDQH00STZxPI2oXJ9I-AmFyA8tuQ",
@@ -190,6 +190,8 @@ const $ = id => document.getElementById(id);
 const lab = k => LAB[k] || k.replace(/_/g, " ");
 let P = [], FAV = [], BASE_IMG = null, dbh = null, mockIdx = 0;
 let currentUser = null, unsubs = [];
+
+const comboKey = (t, b, s) => `${t.id}_${b.id}_${s.id}`;
 
 function openDB() {
   return new Promise(res => {
@@ -264,7 +266,7 @@ onAuthStateChanged(auth, async user => {
 
   if (!user) {
     $("syncBadge").textContent = "💾 Local";
-    $("authStatus").textContent = "Entre com sua conta Google para sincronizar suas peças, favoritos e foto base entre celular e computador.";
+    $("authStatus").textContent = "Entre com sua conta Google para sincronizar suas peças, looks salvos e foto base entre celular e computador.";
     $("btnLogin").classList.remove("hidden");
     $("btnSyncUp").classList.add("hidden");
     $("btnLogout").classList.add("hidden");
@@ -710,11 +712,6 @@ function buildReason(top, bot, shoe) {
   return `Combinação harmônica de ${lab(top.familia_cor).toLowerCase()} com ${lab(bot.familia_cor).toLowerCase()}.`;
 }
 
-async function dataUrlToBlob(dataUrl) {
-  const res = await fetch(dataUrl);
-  return await res.blob();
-}
-
 function dataUrlToFile(dataUrl, filename) {
   const arr = dataUrl.split(",");
   const mime = arr[0].match(/:(.*?);/)[1];
@@ -725,108 +722,7 @@ function dataUrlToFile(dataUrl, filename) {
   return new File([u8arr], filename, { type: mime });
 }
 
-/* ---------- VESTIR EM 2 PASSOS SEQUENCIAIS (1º CAMISETA -> 2º CALÇA) ---------- */
-window.vestirDiretoNoApp = async idx => {
-  const resBox = $("tryRes_" + idx);
-  if (!BASE_IMG) {
-    resBox.innerHTML = `<p class="mut">⚠️ Cadastre sua <b>Foto base de corpo inteiro</b> na aba <b>Perfil & IA</b> primeiro.</p>`;
-    return;
-  }
-
-  const c = window._currentPicks[idx];
-  const btn = $("btnTryDirect_" + idx);
-  btn.disabled = true;
-
-  try {
-    const personBlob = await dataUrlToBlob(BASE_IMG);
-    const topBlob = await dataUrlToBlob(c.top.imagem_url);
-    const botBlob = await dataUrlToBlob(c.bot.imagem_url);
-
-    // ETAPA 1: Vestir parte de cima (Upper-body) usando OOTDiffusion (que suporta Upper + Lower) ou IDM-VTON
-    btn.textContent = "⏳ Etapa 1/2: Vestindo camiseta...";
-    resBox.innerHTML = `<p class="mut">⏳ <b>Etapa 1 de 2:</b> Aplicando ${c.top.nome} na sua foto base...</p>`;
-
-    let step1Url = null;
-    try {
-      const ootd = await Client.connect("levihsu/OOTDiffusion");
-      const r1 = await ootd.predict("/process_dc", [
-        personBlob,
-        topBlob,
-        "Upper-body",
-        1,
-        20,
-        2.0,
-        -1
-      ]);
-      const out1 = Array.isArray(r1.data) ? r1.data[0]?.[0] || r1.data[0] : r1.data;
-      step1Url = out1?.image?.url || out1?.url || out1;
-    } catch (e1) {
-      // Fallback Etapa 1 via IDM-VTON
-      const idm = await Client.connect("yisol/IDM-VTON");
-      const r1 = await idm.predict("/tryon", [
-        { background: personBlob, layers: [], composite: null },
-        topBlob,
-        `${c.top.nome}, ${c.top.modelagem}`,
-        true,
-        true,
-        30,
-        42
-      ]);
-      const out1 = Array.isArray(r1.data) ? r1.data[0] : r1.data;
-      step1Url = out1?.url || out1;
-    }
-
-    if (!step1Url) throw new Error("Não foi possível aplicar a camiseta na Etapa 1.");
-
-    // Mostra resultado parcial da Etapa 1 enquanto processa a calça
-    resBox.innerHTML = `
-      <p class="mut">✅ Camiseta aplicada! ⏳ <b>Etapa 2 de 2:</b> Aplicando ${c.bot.nome}...</p>
-      <img src="${step1Url}" class="tryon-img">
-    `;
-    btn.textContent = "⏳ Etapa 2/2: Vestindo calça...";
-
-    // ETAPA 2: Pegar a foto já com a camiseta e vestir a calça (Lower-body)
-    let finalUrl = step1Url;
-    try {
-      const step1Blob = await dataUrlToBlob(step1Url);
-      const ootd2 = await Client.connect("levihsu/OOTDiffusion");
-      const r2 = await ootd2.predict("/process_dc", [
-        step1Blob,
-        botBlob,
-        "Lower-body",
-        1,
-        20,
-        2.0,
-        -1
-      ]);
-      const out2 = Array.isArray(r2.data) ? r2.data[0]?.[0] || r2.data[0] : r2.data;
-      const url2 = out2?.image?.url || out2?.url || out2;
-      if (url2) finalUrl = url2;
-    } catch (e2) {
-      resBox.innerHTML = `
-        <p class="mut">⚠️ Camiseta vestida com sucesso, mas a fila da Etapa 2 (calça) estava ocupada. Use <b>Via Gemini</b> ao lado para trocar o look completo de uma vez.</p>
-        <img src="${step1Url}" class="tryon-img">
-      `;
-      c.tryon_url = step1Url;
-      return;
-    }
-
-    c.tryon_url = finalUrl;
-    resBox.innerHTML = `
-      <p class="mut">✅ Look completo (camiseta + calça) aplicado! <i>(Para trocar também o tênis, use o botão <b>Via Gemini</b> ao lado)</i>.</p>
-      <img src="${finalUrl}" class="tryon-img">
-      <div class="row" style="margin-top:8px;margin-bottom:0">
-        <a href="${finalUrl}" target="_blank" download="meu-look.png"><button>⬇ Abrir / Baixar foto</button></a>
-      </div>
-    `;
-  } catch (err) {
-    resBox.innerHTML = `<p class="mut">⚠️ A fila gratuita está ocupada no momento (${err.message.slice(0, 80)}). Use o botão <b>✨ Via Gemini</b> ao lado que gera camiseta + calça + tênis juntos sem fila!</p>`;
-  } finally {
-    btn.disabled = false;
-    btn.textContent = "👕 Vestir aqui no app";
-  }
-};
-
+/* ---------- 1. ENVIAR 4 FOTOS + PROMPT PARA O GEMINI ---------- */
 window.enviarParaGemini = async idx => {
   const c = window._currentPicks[idx];
   const resBox = $("tryRes_" + idx);
@@ -846,14 +742,54 @@ Respeite o caimento realista do tecido (especialmente se for oversized), as esta
 
   if (navigator.canShare && navigator.canShare({ files })) {
     try {
-      await navigator.share({ title: "Provador Virtual", text: prompt, files });
-      resBox.innerHTML = `<p class="mut">✅ Compartilhado! No Gemini, toque em <b>Colar</b> e envie.</p>`;
+      await navigator.share({ title: "Montar Look no Gemini", text: prompt, files });
+      resBox.innerHTML = `<p class="mut">✅ Enviado! Assim que o Gemini gerar a foto, salve no celular e clique em <b>📸 Anexar foto gerada</b> ao lado para guardar esse look para sempre.</p>`;
       return;
     } catch (err) {
       if (err.name === "AbortError") return;
     }
   }
-  resBox.innerHTML = `<p class="mut">✅ Prompt copiado! Abra o Gemini e cole o texto junto com suas fotos.</p>`;
+  resBox.innerHTML = `<p class="mut">✅ Prompt copiado! Cole no Gemini junto com as 4 fotos e depois clique em <b>📸 Anexar foto gerada</b> aqui.</p>`;
+};
+
+/* ---------- 2. ANEXAR FOTO GERADA PELO GEMINI E SALVAR DEFINITIVAMENTE ---------- */
+window.abrirAnexoLook = idx => {
+  $("inAttach_" + idx).click();
+};
+
+window.anexarFotoLook = async (idx, input) => {
+  const file = input.files?.[0];
+  if (!file) return;
+  const c = window._currentPicks[idx];
+  const resBox = $("tryRes_" + idx);
+  resBox.innerHTML = `<p class="mut">⏳ Salvando foto do look no seu guarda-roupa na nuvem...</p>`;
+
+  const tryonUrl = await resizeImage(file, 720);
+  c.tryon_url = tryonUrl;
+
+  const key = comboKey(c.top, c.bot, c.shoe);
+  const existing = FAV.find(f => f.combo_key === key);
+  const favObj = existing
+    ? { ...existing, tryon_url: tryonUrl }
+    : { id: Date.now() + "", combo_key: key, top: c.top, bot: c.bot, shoe: c.shoe, tryon_url: tryonUrl };
+
+  if (existing) {
+    const i = FAV.findIndex(f => f.id === existing.id);
+    FAV[i] = favObj;
+  } else {
+    FAV.unshift(favObj);
+  }
+
+  renderFavs();
+  await saveItem("favs", favObj);
+
+  resBox.innerHTML = `
+    <p class="mut">✅ <b>Foto salva neste look!</b> Você não precisa gerar essa combinação novamente.</p>
+    <img src="${tryonUrl}" class="tryon-img">
+  `;
+  const btnAttach = $("btnAttach_" + idx);
+  if (btnAttach) btnAttach.textContent = "🔄 Trocar foto anexada";
+  input.value = "";
 };
 
 $("gen").onclick = () => {
@@ -867,7 +803,10 @@ $("gen").onclick = () => {
   const oc = $("oc").value, cl = $("cl").value;
   const combos = [];
   for (const t of tops) for (const b of bots) for (const s of shoes) {
-    if (isValidCombo(t, b, s, oc, cl)) combos.push({ top: t, bot: b, shoe: s });
+    if (isValidCombo(t, b, s, oc, cl)) {
+      const saved = FAV.find(f => f.combo_key === comboKey(t, b, s));
+      combos.push({ top: t, bot: b, shoe: s, tryon_url: saved?.tryon_url || null, isSaved: !!saved });
+    }
   }
   if (!combos.length) {
     $("msg").textContent = "Nenhuma combinação passou nas regras de proporção/cor para esse filtro. Tente mudar o filtro ou adicionar peças neutras.";
@@ -880,7 +819,10 @@ $("gen").onclick = () => {
 
   $("out").innerHTML = picks.map((c, i) => `
     <div class="box">
-      <h3 style="margin-top:0">Look #${i + 1} · ${lab(c.top.estilo[0])}</h3>
+      <div class="row" style="justify-content:space-between;margin-bottom:4px">
+        <h3 style="margin:0">Look #${i + 1} · ${lab(c.top.estilo[0])}</h3>
+        ${c.tryon_url ? `<span class="badge ok">✅ Já provado</span>` : ""}
+      </div>
       <p class="mut">${buildReason(c.top, c.bot, c.shoe)}</p>
       <div class="look">
         <div><img src="${c.top.imagem_url}"><span>${c.top.nome}</span></div>
@@ -888,11 +830,14 @@ $("gen").onclick = () => {
         <div><img src="${c.shoe.imagem_url}"><span>${c.shoe.nome}</span></div>
       </div>
       <div class="row" style="margin-bottom:0">
-        <button class="p" id="btnTryDirect_${i}" onclick="vestirDiretoNoApp(${i})">👕 Vestir aqui no app</button>
-        <button onclick="enviarParaGemini(${i})">✨ Via Gemini</button>
-        <button onclick="favLook(${i})">⭐ Favoritar</button>
+        <button class="p" onclick="enviarParaGemini(${i})">✨ Montar no Gemini</button>
+        <button id="btnAttach_${i}" onclick="abrirAnexoLook(${i})">${c.tryon_url ? "🔄 Trocar foto" : "📸 Anexar foto gerada"}</button>
+        <button onclick="favLook(${i})">⭐ Salvar</button>
+        <input id="inAttach_${i}" type="file" accept="image/*" hidden onchange="anexarFotoLook(${i}, this)">
       </div>
-      <div id="tryRes_${i}"></div>
+      <div id="tryRes_${i}">
+        ${c.tryon_url ? `<img src="${c.tryon_url}" class="tryon-img">` : ""}
+      </div>
     </div>
   `).join("");
   window._currentPicks = picks;
@@ -900,15 +845,50 @@ $("gen").onclick = () => {
 
 window.favLook = async idx => {
   const c = window._currentPicks[idx];
-  const fav = { id: Date.now() + "", top: c.top, bot: c.bot, shoe: c.shoe, tryon_url: c.tryon_url || null };
-  FAV.unshift(fav);
+  const key = comboKey(c.top, c.bot, c.shoe);
+  const existing = FAV.find(f => f.combo_key === key);
+  const fav = existing
+    ? { ...existing, tryon_url: c.tryon_url || existing.tryon_url || null }
+    : { id: Date.now() + "", combo_key: key, top: c.top, bot: c.bot, shoe: c.shoe, tryon_url: c.tryon_url || null };
+
+  if (existing) {
+    const i = FAV.findIndex(f => f.id === existing.id);
+    FAV[i] = fav;
+  } else {
+    FAV.unshift(fav);
+  }
   renderFavs();
   await saveItem("favs", fav);
 };
 
 function renderFavs() {
-  $("favs").innerHTML = FAV.length ? FAV.map(f => `<div class="card" style="margin-bottom:10px"><button class="x" onclick="delFav('${f.id}')">×</button><div class="look"><div><img src="${f.top.imagem_url}"><span>${f.top.nome}</span></div><div><img src="${f.bot.imagem_url}"><span>${f.bot.nome}</span></div><div><img src="${f.shoe.imagem_url}"><span>${f.shoe.nome}</span></div></div>${f.tryon_url ? `<img src="${f.tryon_url}" class="tryon-img">` : ""}</div>`).join("") : `<p class="mut">Nenhum look favoritado ainda.</p>`;
+  $("favs").innerHTML = FAV.length ? FAV.map(f => `
+    <div class="card" style="margin-bottom:10px">
+      <button class="x" onclick="delFav('${f.id}')">×</button>
+      <div class="look">
+        <div><img src="${f.top.imagem_url}"><span>${f.top.nome}</span></div>
+        <div><img src="${f.bot.imagem_url}"><span>${f.bot.nome}</span></div>
+        <div><img src="${f.shoe.imagem_url}"><span>${f.shoe.nome}</span></div>
+      </div>
+      ${f.tryon_url ? `<img src="${f.tryon_url}" class="tryon-img">` : `
+        <div class="row" style="margin-bottom:0">
+          <button onclick="anexarNoFavorito('${f.id}')">📸 Anexar foto gerada</button>
+          <input id="inFavAttach_${f.id}" type="file" accept="image/*" hidden onchange="salvarFotoNoFavorito('${f.id}', this)">
+        </div>
+      `}
+    </div>
+  `).join("") : `<p class="mut">Nenhum look salvo ainda.</p>`;
 }
+window.anexarNoFavorito = id => $("inFavAttach_" + id).click();
+window.salvarFotoNoFavorito = async (id, input) => {
+  const file = input.files?.[0];
+  if (!file) return;
+  const f = FAV.find(x => x.id === id);
+  if (!f) return;
+  f.tryon_url = await resizeImage(file, 720);
+  renderFavs();
+  await saveItem("favs", f);
+};
 window.delFav = async id => { FAV = FAV.filter(x => x.id !== id); renderFavs(); await deleteItem("favs", id); };
 
 (async () => {
