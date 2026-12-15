@@ -52,7 +52,7 @@ nav button{flex:1}nav button.on{background:var(--ac);color:var(--ac-tx);border-c
 <body>
 <main>
 <div class="top-bar">
-  <h1 style="margin:0">👕 Guarda-roupa <small style="font-size:.75rem;color:var(--mut)">v7</small></h1>
+  <h1 style="margin:0">👕 Guarda-roupa <small style="font-size:.75rem;color:var(--mut)">v8</small></h1>
   <span class="sync-pill" id="syncBadge">💾 Local</span>
 </div>
 
@@ -755,7 +755,7 @@ async function gerarViaCloudflare(c, cfUrl) {
   const p2 = await resizeDataUrl(c.bot.imagem_url, 512);
   const p3 = await resizeDataUrl(c.shoe.imagem_url, 512);
 
-  const promptEn = `Full body fashion photo of the exact person from image 0 wearing the outfit from the reference images: wearing the ${c.top.modelagem} ${c.top.cor_principal.replace(/_/g, " ")} ${c.top.subtipo} from image 1, the ${c.bot.cor_principal.replace(/_/g, " ")} ${c.bot.subtipo.replace(/_/g, " ")} from image 2, and the ${c.shoe.cor_principal.replace(/_/g, " ")} sneakers from image 3. Keep the person's exact face, body proportions, natural pose, and realistic fabric drape.`;
+  const promptEn = `Direct image-to-image outfit swap on image 0: Keep the exact same person, identical face, hair, skin tone, body proportions, pose, lighting, and exact background from image 0 without changing anything else. Only replace the clothing on the person in image 0 with: the ${c.top.modelagem} ${c.top.cor_principal.replace(/_/g, " ")} ${c.top.subtipo} shown in image 1, the ${c.bot.cor_principal.replace(/_/g, " ")} ${c.bot.subtipo.replace(/_/g, " ")} shown in image 2, and the ${c.shoe.cor_principal.replace(/_/g, " ")} sneakers shown in image 3.`;
 
   const fd = new FormData();
   fd.append("prompt", promptEn);
