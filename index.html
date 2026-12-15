@@ -9,125 +9,203 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
-:root{--bg:#f6f5f2;--card:#fff;--tx:#1d1d1b;--mut:#6b6b66;--ac:#2b5d4a;--ac-tx:#fff;--bd:#dedcd5;--err:#b9382c;box-sizing:border-box}
+:root{--bg:#f6f5f2;--card:#fff;--tx:#1d1d1b;--mut:#6b6b66;--ac:#2b5d4a;--ac-tx:#fff;--bd:#dedcd5;--err:#b9382c;--ok:#256b45;box-sizing:border-box}
 @media(prefers-color-scheme:dark){:root{--bg:#161615;--card:#222220;--tx:#efeee9;--mut:#9a9890;--ac:#6fbf9f;--ac-tx:#102018;--bd:#37362f;color-scheme:dark}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;padding-bottom:env(safe-area-inset-bottom,16px)}
-main{max-width:760px;margin:0 auto;padding:16px}
-h1{font-size:1.3rem;margin:0 0 12px}h2{font-size:1.1rem;margin:18px 0 8px}h3{margin:6px 0 2px;font-size:1.05rem}
-nav{display:flex;gap:8px;margin-bottom:14px}
-button,select,input{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:9px 12px}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;padding-bottom:env(safe-area-inset-bottom,16px)}
+main{max-width:760px;margin:0 auto;padding:14px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+h1{font-size:1.2rem;margin:0}h2{font-size:1.05rem;margin:18px 0 8px}h3{margin:4px 0 2px;font-size:1rem}
+.sync-pill{font-size:.75rem;padding:4px 10px;border-radius:99px;background:var(--card);border:1px solid var(--bd);font-weight:600}
+nav{display:flex;gap:5px;margin-bottom:14px;overflow-x:auto}
+button,select,input{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:8px 10px}
 input{width:100%}
 button{cursor:pointer}
 button.p,.chip.on{background:var(--ac);color:var(--ac-tx);border-color:var(--ac);font-weight:600}
 button.d{color:var(--err);border-color:var(--err)}
-nav button{flex:1}nav button.on{background:var(--ac);color:var(--ac-tx);border-color:var(--ac);font-weight:600}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
-.mut{color:var(--mut);font-size:.88rem;margin:4px 0}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:10px}
+nav button{flex:1;white-space:nowrap;font-size:.82rem;padding:8px 4px}
+nav button.on{background:var(--ac);color:var(--ac-tx);border-color:var(--ac);font-weight:600}
+.row{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.mut{color:var(--mut);font-size:.84rem;margin:4px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:9px}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:12px;overflow:hidden;position:relative;padding:10px}
 .card.item{padding:0}
 .card.item img{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:var(--bd);cursor:pointer}
-.card .f{padding:8px;font-size:.82rem}
-.card .f b{display:block;font-size:.9rem;margin-bottom:2px}
-.x{position:absolute;top:6px;right:6px;border-radius:50%;width:28px;height:28px;padding:0;line-height:1;background:rgba(0,0,0,.6);color:#fff;border:none}
-.look{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
-.look img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;background:var(--bd)}
-.look span{display:block;font-size:.78rem;margin-top:4px;line-height:1.2}
-.tryon-img{width:100%;max-height:460px;object-fit:contain;border-radius:10px;margin-top:10px;background:var(--bd);display:block;border:1px solid var(--bd)}
+.card .f{padding:8px;font-size:.8rem}
+.card .f b{display:block;font-size:.86rem;margin-bottom:2px}
+.x{position:absolute;top:6px;right:6px;border-radius:50%;width:26px;height:26px;padding:0;line-height:1;background:rgba(0,0,0,.65);color:#fff;border:none}
+.look-base{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:10px 0}
+.look-base img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;background:var(--bd)}
+.look-base span{display:block;font-size:.78rem;margin-top:4px;line-height:1.2;font-weight:600}
+.opt-group{margin:8px 0;padding-top:8px;border-top:1px dashed var(--bd)}
+.opt-title{font-size:.76rem;font-weight:700;color:var(--mut);margin-bottom:6px;text-transform:uppercase;letter-spacing:.3px}
+.opt-strip{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.opt-item{flex:0 0 68px;text-align:center;cursor:pointer;border:2px solid transparent;border-radius:9px;padding:3px;background:var(--bg);transition:.15s}
+.opt-item.sel{border-color:var(--ac);background:var(--card)}
+.opt-item img{width:58px;height:58px;object-fit:cover;border-radius:6px;display:block;margin:0 auto;background:var(--bd)}
+.opt-item span{display:block;font-size:.68rem;line-height:1.15;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tryon-img{width:100%;max-height:420px;object-fit:contain;border-radius:10px;margin-top:10px;background:var(--bd);display:block}
 .hidden{display:none!important}
 #md{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center;z-index:20}
 #md.on{display:flex}
 #sh{background:var(--bg);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}
-#sh img{width:100%;max-height:190px;object-fit:contain;background:var(--bd);border-radius:10px;margin:8px 0}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.chip{padding:5px 11px;border-radius:99px;font-size:.82rem}
-.box{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:14px}
-#basePrev{width:140px;height:180px;object-fit:cover;border-radius:10px;background:var(--bd);display:block;margin:8px 0}
-.badge{display:inline-block;padding:2px 8px;border-radius:6px;font-size:.75rem;font-weight:600;margin-bottom:6px;background:var(--bd)}
-.badge.ok{background:var(--ac);color:var(--ac-tx)}
-.top-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
-.sync-pill{font-size:.78rem;padding:4px 9px;border-radius:99px;background:var(--card);border:1px solid var(--bd);color:var(--mut)}
+#sh img{width:100%;max-height:180px;object-fit:contain;background:var(--bd);border-radius:10px;margin:8px 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.chip{padding:5px 10px;border-radius:99px;font-size:.8rem}
+.box{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:12px}
+#basePrev{width:130px;height:170px;object-fit:cover;border-radius:10px;background:var(--bd);display:block;margin:8px 0}
+.badge{display:inline-block;padding:2px 8px;border-radius:6px;font-size:.73rem;font-weight:700;margin-bottom:4px;background:var(--bd)}
+.badge.top5{background:var(--ac);color:var(--ac-tx)}
+.badge.ok{background:var(--ok);color:#fff}
+.badge.vers{background:var(--bg);border:1px solid var(--bd);margin-top:4px}
+.user-bar{display:flex;align-items:center;gap:10px;margin:8px 0}
+.user-bar img{width:36px;height:36px;border-radius:50%}
+.mala-sec{margin-bottom:12px}
 </style>
 </head>
 <body>
 <main>
-<div class="top-bar">
-  <h1 style="margin:0">👕 Guarda-roupa <small style="font-size:.75rem;color:var(--mut)">v10</small></h1>
+<header>
+  <h1>👕 Guarda-roupa <small style="font-size:.7rem;color:var(--mut)">v12</small></h1>
   <span class="sync-pill" id="syncBadge">💾 Local</span>
-</div>
+</header>
 
 <nav>
   <button id="t1" class="on">Peças</button>
   <button id="t2">Looks</button>
-  <button id="t3">Perfil & IA</button>
+  <button id="t3">🎒 Mala</button>
+  <button id="t4">Comprar?</button>
+  <button id="t5">Perfil</button>
 </nav>
 
+<!-- ABA 1: PEÇAS -->
 <section id="s1">
   <div class="row">
     <button class="p" id="btnCam">📷 Câmera</button>
     <button id="btnGal">🖼 Galeria</button>
-    <button id="btnManual">+ Manual</button>
+    <button id="btnMan">+ Manual</button>
     <input id="inCam" type="file" accept="image/*" capture="environment" hidden>
     <input id="inGal" type="file" accept="image/*" multiple hidden>
     <span class="mut" id="st"></span>
   </div>
-  <p class="mut" id="hint">Fotografe cada peça sobre fundo liso ou suba prints. A IA sugere as etiquetas e você confirma antes de salvar. Toque na peça para editar.</p>
+  <div class="chips" id="catFilter">
+    <button type="button" class="chip on" data-cat="todas">Todas</button>
+    <button type="button" class="chip" data-cat="parte_de_cima">Cima</button>
+    <button type="button" class="chip" data-cat="parte_de_baixo">Baixo</button>
+    <button type="button" class="chip" data-cat="calcado">Calçados</button>
+    <button type="button" class="chip" data-cat="terceira_peca">3ª Peça</button>
+    <button type="button" class="chip" data-cat="acessorio">Acessórios</button>
+  </div>
   <div class="grid" id="pecas"></div>
 </section>
 
+<!-- ABA 2: LOOKS -->
 <section id="s2" class="hidden">
   <div class="row">
-    <select id="oc">
-      <option value="qualquer">Qualquer estilo</option>
+    <select id="per" style="flex:1">
+      <option value="qualquer">☀️🌙 Dia e Noite</option>
+      <option value="dia">☀️ Dia</option>
+      <option value="noite">🌙 Noite</option>
+    </select>
+    <select id="cl" style="flex:1">
+      <option value="qualquer">🌡️ Qualquer clima</option>
+      <option value="calor">🔥 Calor</option>
+      <option value="frio">❄️ Frio</option>
+    </select>
+    <select id="oc" style="flex:1">
+      <option value="qualquer">🎯 Estilo</option>
       <option value="streetwear">Streetwear</option>
       <option value="casual">Casual</option>
-      <option value="esportivo_treino">Esportivo/treino</option>
+      <option value="esportivo_treino">Treino</option>
       <option value="alinhado">Alinhado</option>
     </select>
-    <select id="cl">
-      <option value="qualquer">Qualquer clima</option>
-      <option value="calor">Calor</option>
-      <option value="frio">Frio</option>
-    </select>
-    <button class="p" id="gen">✨ Gerar looks</button>
+  </div>
+  <div class="row">
+    <select id="lockPeca" style="flex:1"><option value="">🔒 Peça obrigatória (todas)</option></select>
+    <button class="p" id="gen">✨ Gerar</button>
   </div>
   <p class="mut" id="msg"></p>
   <div id="out"></div>
-  <div id="moreWrap" class="row hidden" style="justify-content:center;margin:12px 0">
-    <button id="btnMore" style="width:100%">➕ Mostrar mais combinações</button>
-  </div>
+  <button id="btnMore" class="hidden" style="width:100%;margin-bottom:14px">➕ Mostrar mais combinações</button>
   <h2>Looks Salvos / Provados</h2>
   <div id="favs"></div>
 </section>
 
+<!-- ABA 3: PLANEJADOR DE MALA -->
 <section id="s3" class="hidden">
   <div class="box">
-    <h3 style="margin-top:0">☁️ Sincronização na Nuvem (Firebase)</h3>
-    <p class="mut" id="authStatus">Entre com sua conta Google para sincronizar suas peças, looks salvos e foto base entre celular e computador.</p>
+    <h3 style="margin-top:0">🎒 Planejador de Mala de Viagem</h3>
+    <p class="mut">Escolha a duração e o clima para montar a lista enxuta de peças que se multiplicam entre si sem repetir visual.</p>
     <div class="row" style="margin-top:8px">
-      <button class="p" id="btnLogin">Entrar com Google</button>
-      <button id="btnSyncUp" class="hidden">⬆️ Enviar peças locais</button>
-      <button class="d hidden" id="btnLogout">Sair</button>
+      <select id="malaDias" style="flex:1">
+        <option value="2">2 dias (Fim de semana)</option>
+        <option value="3" selected>3 dias</option>
+        <option value="5">5 dias</option>
+        <option value="7">7 dias (1 semana)</option>
+      </select>
+      <select id="malaClima" style="flex:1">
+        <option value="misto">🌤️ Clima misto (Dia/Noite)</option>
+        <option value="calor">🔥 Calor</option>
+        <option value="frio">❄️ Frio</option>
+      </select>
     </div>
+    <button class="p" id="btnMala" style="width:100%">Montar mala inteligente</button>
+  </div>
+  <div id="malaOut"></div>
+</section>
+
+<!-- ABA 4: SIMULADOR DE COMPRA -->
+<section id="s4" class="hidden">
+  <div class="box">
+    <h3 style="margin-top:0">🛍️ Testar antes de comprar</h3>
+    <p class="mut">Suba o print de uma peça que você está pensando em comprar. O app calcula quantos looks novos ela cria com as roupas que você já tem.</p>
+    <div class="row" style="margin-top:8px">
+      <button class="p" id="buyGal">🖼 Subir print da loja</button>
+      <button id="buyCam">📷 Tirar foto</button>
+      <input id="inBuyGal" type="file" accept="image/*" hidden>
+      <input id="inBuyCam" type="file" accept="image/*" capture="environment" hidden>
+    </div>
+    <span class="mut" id="buySt"></span>
+  </div>
+  <div id="buyResult"></div>
+</section>
+
+<!-- ABA 5: PERFIL & IA -->
+<section id="s5" class="hidden">
+  <div class="box">
+    <h3 style="margin-top:0">☁️ Sincronização na Nuvem (Google)</h3>
+    <div id="authLoggedOut">
+      <p class="mut">Entre com sua conta Google para sincronizar peças e fotos entre celular e computador.</p>
+      <button class="p" id="btnLogin" style="margin-top:6px">Entrar com Google</button>
+    </div>
+    <div id="authLoggedIn" class="hidden">
+      <div class="user-bar">
+        <img id="userPhoto" alt="">
+        <div><b id="userName"></b><div class="mut" id="userEmail" style="margin:0"></div></div>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button id="btnSyncUp">⬆️ Enviar peças locais</button>
+        <button class="d" id="btnLogout">Sair</button>
+      </div>
+    </div>
+    <p class="mut" id="cloudMsg"></p>
   </div>
 
   <div class="box">
-    <h3 style="margin-top:0">Gemini API Key (Classificação Automática)</h3>
+    <h3 style="margin-top:0">Gemini API Key (Classificação por foto)</h3>
     <div class="row" style="margin-top:8px">
       <input id="apiKey" type="password" placeholder="Cole sua chave AIza... aqui">
     </div>
     <div class="row">
       <button class="p" id="saveKey">Salvar</button>
-      <button id="toggleKey">Mostrar</button>
       <button id="testKey">Testar chave</button>
-      <button class="d" id="delKey">Apagar</button>
+      <button id="toggleKey">Mostrar</button>
     </div>
-    <p class="mut" id="keyStatus">A chave fica salva apenas neste aparelho (localStorage).</p>
+    <p class="mut" id="keyStatus"></p>
   </div>
 
   <div class="box">
     <h3 style="margin-top:0">Foto base de corpo inteiro</h3>
-    <p class="mut">Foto de frente, corpo inteiro, boa luz, de preferência com roupa justa e neutra para o provador virtual.</p>
+    <p class="mut">Usada no envio rápido para o Gemini vestir os looks em você.</p>
     <img id="basePrev" class="hidden" alt="Foto base">
     <div class="row" style="margin-top:8px">
       <button class="p" id="baseCam">📷 Câmera</button>
@@ -140,722 +218,12 @@ nav button{flex:1}nav button.on{background:var(--ac);color:var(--ac-tx);border-c
 </section>
 </main>
 
+<input id="inAttachLook" type="file" accept="image/*" hidden>
 <div id="md"><div id="sh"></div></div>
 
-<script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js";
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js";
-import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js";
-
-const firebaseConfig = {
-  apiKey: "AIzaSyDAg-djDQH00STZxPI2oXJ9I-AmFyA8tuQ",
-  authDomain: "guarda-roupa-e6716.firebaseapp.com",
-  projectId: "guarda-roupa-e6716",
-  storageBucket: "guarda-roupa-e6716.firebasestorage.app",
-  messagingSenderId: "319746855853",
-  appId: "1:319746855853:web:6de1cd4f278fdcd9a28724"
-};
-
-const fbApp = initializeApp(firebaseConfig);
-const auth = getAuth(fbApp);
-const db = getFirestore(fbApp);
-const provider = new GoogleAuthProvider();
-
-const CAT = {
-  parte_de_cima: ["camiseta", "camisa", "moletom"],
-  parte_de_baixo: ["calca_jeans", "calca_cargo", "calca_jogger", "calca_chino", "calca_esportiva", "bermuda"],
-  calcado: ["tenis_skate", "tenis_casual", "tenis_esportivo"],
-  terceira_peca: ["jaqueta"]
-};
-const MOD = ["slim", "regular", "oversized", "reta", "larga_baggy"];
-const FAMS = ["neutra_clara", "neutra_escura", "terrosa", "ponto_de_cor"];
-const ACAB = ["liso", "estampado", "estonado", "texturizado"];
-const EST = ["streetwear", "casual", "esportivo_treino", "alinhado"];
-const LAB = {
-  parte_de_cima: "Parte de cima", parte_de_baixo: "Parte de baixo", calcado: "Calçado", terceira_peca: "Terceira peça",
-  camiseta: "Camiseta", camisa: "Camisa", moletom: "Moletom", jaqueta: "Jaqueta",
-  calca_jeans: "Calça jeans", calca_cargo: "Calça cargo", calca_jogger: "Calça jogger", calca_chino: "Calça chino", calca_esportiva: "Calça esportiva", bermuda: "Bermuda",
-  tenis_skate: "Tênis skate", tenis_casual: "Tênis casual", tenis_esportivo: "Tênis esportivo",
-  neutra_clara: "Neutra clara", neutra_escura: "Neutra escura", terrosa: "Terrosa", ponto_de_cor: "Ponto de cor",
-  larga_baggy: "Larga/Baggy", esportivo_treino: "Esportivo/Treino"
-};
-
-const VIS_PRIORITY = [
-  "gemini-3.5-flash-lite",
-  "gemini-3.1-flash-lite",
-  "gemini-3.8-flash",
-  "gemini-4-hydrogen",
-  "gemini-3.6-flash",
-  "gemini-3-flash",
-  "gemini-2.5-flash-lite"
-];
-
-const $ = id => document.getElementById(id);
-const lab = k => LAB[k] || k.replace(/_/g, " ");
-let P = [], FAV = [], BASE_IMG = null, dbh = null, mockIdx = 0;
-let currentUser = null, unsubs = [];
-let ALL_COMBOS = [], SHOWN_COUNT = 0;
-
-const comboKey = (t, b, s) => `${t.id}_${b.id}_${s.id}`;
-
-function openDB() {
-  return new Promise(res => {
-    const req = indexedDB.open("guarda-roupa-v2", 1);
-    req.onupgradeneeded = () => {
-      const idb = req.result;
-      if (!idb.objectStoreNames.contains("pecas")) idb.createObjectStore("pecas", { keyPath: "id" });
-      if (!idb.objectStoreNames.contains("favs")) idb.createObjectStore("favs", { keyPath: "id" });
-      if (!idb.objectStoreNames.contains("meta")) idb.createObjectStore("meta", { keyPath: "id" });
-    };
-    req.onsuccess = () => res(req.result);
-    req.onerror = () => res(null);
-  });
-}
-const lAll = s => new Promise(r => {
-  if (!dbh) return r([]);
-  const q = dbh.transaction(s).objectStore(s).getAll();
-  q.onsuccess = () => r(q.result || []);
-  q.onerror = () => r([]);
-});
-const lPut = (s, o) => dbh && dbh.transaction(s, "readwrite").objectStore(s).put(o);
-const lDel = (s, id) => dbh && dbh.transaction(s, "readwrite").objectStore(s).delete(id);
-
-async function saveItem(colName, obj) {
-  lPut(colName, obj);
-  if (currentUser) {
-    try {
-      await setDoc(doc(db, "users", currentUser.uid, colName, obj.id), obj);
-    } catch (e) {
-      $("syncBadge").textContent = "⚠️ Erro nuvem";
-    }
-  }
-}
-
-async function deleteItem(colName, id) {
-  lDel(colName, id);
-  if (currentUser) {
-    try {
-      await deleteDoc(doc(db, "users", currentUser.uid, colName, id));
-    } catch (e) {}
-  }
-}
-
-$("btnLogin").onclick = async () => {
-  try {
-    await signInWithPopup(auth, provider);
-  } catch (e) {
-    $("authStatus").textContent = "❌ Erro no login: " + e.message;
-  }
-};
-$("btnLogout").onclick = () => signOut(auth);
-$("btnSyncUp").onclick = async () => {
-  if (!currentUser) return;
-  $("authStatus").textContent = "⏳ Enviando peças locais para a nuvem...";
-  try {
-    const locP = await lAll("pecas");
-    const locF = await lAll("favs");
-    const locM = await lAll("meta");
-    for (const item of locP) await setDoc(doc(db, "users", currentUser.uid, "pecas", item.id), item);
-    for (const item of locF) await setDoc(doc(db, "users", currentUser.uid, "favs", item.id), item);
-    for (const item of locM) await setDoc(doc(db, "users", currentUser.uid, "meta", item.id), item);
-    $("authStatus").textContent = `✅ Sincronizado! Conectado como ${currentUser.email}`;
-  } catch (e) {
-    $("authStatus").textContent = "❌ Falha ao enviar: " + e.message;
-  }
-};
-
-onAuthStateChanged(auth, async user => {
-  unsubs.forEach(u => u());
-  unsubs = [];
-  currentUser = user;
-
-  if (!user) {
-    $("syncBadge").textContent = "💾 Local";
-    $("authStatus").textContent = "Entre com sua conta Google para sincronizar suas peças, looks salvos e foto base entre celular e computador.";
-    $("btnLogin").classList.remove("hidden");
-    $("btnSyncUp").classList.add("hidden");
-    $("btnLogout").classList.add("hidden");
-    P = await lAll("pecas");
-    FAV = await lAll("favs");
-    const meta = await lAll("meta");
-    const b = meta.find(x => x.id === "base_img");
-    BASE_IMG = b ? b.data : null;
-    renderPecas();
-    renderFavs();
-    renderBaseImg();
-    return;
-  }
-
-  $("syncBadge").textContent = "☁️ Nuvem";
-  $("authStatus").textContent = `✅ Conectado como ${user.email} (sincronização ativa)`;
-  $("btnLogin").classList.add("hidden");
-  $("btnSyncUp").classList.remove("hidden");
-  $("btnLogout").classList.remove("hidden");
-
-  const locP = await lAll("pecas");
-  const locM = await lAll("meta");
-
-  const uP = onSnapshot(collection(db, "users", user.uid, "pecas"), async snap => {
-    if (snap.empty && locP.length) {
-      for (const item of locP) await setDoc(doc(db, "users", user.uid, "pecas", item.id), item);
-      return;
-    }
-    P = snap.docs.map(d => d.data()).sort((a, b) => (b.id > a.id ? 1 : -1));
-    P.forEach(item => lPut("pecas", item));
-    renderPecas();
-  }, err => {
-    $("syncBadge").textContent = "⚠️ Permissão DB";
-    $("authStatus").textContent = "❌ Erro no Firestore: " + err.message;
-  });
-
-  const uF = onSnapshot(collection(db, "users", user.uid, "favs"), snap => {
-    FAV = snap.docs.map(d => d.data()).sort((a, b) => (b.id > a.id ? 1 : -1));
-    FAV.forEach(item => lPut("favs", item));
-    renderFavs();
-  });
-
-  const uM = onSnapshot(collection(db, "users", user.uid, "meta"), async snap => {
-    const baseDoc = snap.docs.find(d => d.id === "base_img");
-    if (baseDoc) {
-      BASE_IMG = baseDoc.data().data;
-      lPut("meta", { id: "base_img", data: BASE_IMG });
-    } else {
-      const localBase = locM.find(x => x.id === "base_img");
-      if (localBase) {
-        BASE_IMG = localBase.data;
-        await setDoc(doc(db, "users", user.uid, "meta", "base_img"), localBase);
-      } else {
-        BASE_IMG = null;
-      }
-    }
-    renderBaseImg();
-  });
-
-  unsubs.push(uP, uF, uM);
-});
-
-function resizeImage(file, maxDim = 512) {
-  return new Promise(resolve => {
-    const reader = new FileReader();
-    reader.onload = e => {
-      const img = new Image();
-      img.onload = () => {
-        let w = img.width, h = img.height;
-        if (w > maxDim || h > maxDim) {
-          if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
-          else { w = Math.round(w * maxDim / h); h = maxDim; }
-        }
-        const c = document.createElement("canvas");
-        c.width = w; c.height = h;
-        c.getContext("2d").drawImage(img, 0, 0, w, h);
-        resolve(c.toDataURL("image/jpeg", 0.78));
-      };
-      img.src = e.target.result;
-    };
-    reader.readAsDataURL(file);
-  });
-}
-
-function showTab(n) {
-  [1, 2, 3].forEach(i => {
-    $("s" + i).classList.toggle("hidden", i !== n);
-    $("t" + i).classList.toggle("on", i === n);
-  });
-}
-$("t1").onclick = () => showTab(1);
-$("t2").onclick = () => { showTab(2); renderFavs(); };
-$("t3").onclick = () => showTab(3);
-
-function loadSettings() {
-  const k = localStorage.getItem("gemini_api_key") || "";
-  $("apiKey").value = k;
-  $("keyStatus").textContent = k ? "✅ API Key salva neste aparelho." : "⚠️ Sem API Key: cole sua chave AIza... acima e clique em Salvar.";
-}
-
-$("saveKey").onclick = () => {
-  const v = $("apiKey").value.trim();
-  if (!v) return;
-  localStorage.setItem("gemini_api_key", v);
-  localStorage.removeItem("gemini_vis_list");
-  loadSettings();
-};
-$("toggleKey").onclick = () => {
-  const inp = $("apiKey");
-  inp.type = inp.type === "password" ? "text" : "password";
-  $("toggleKey").textContent = inp.type === "password" ? "Mostrar" : "Ocultar";
-};
-$("delKey").onclick = () => {
-  localStorage.removeItem("gemini_api_key");
-  localStorage.removeItem("gemini_vis_list");
-  loadSettings();
-};
-
-async function getCandidateModels(key) {
-  const cachedVis = JSON.parse(localStorage.getItem("gemini_vis_list") || "null");
-  if (cachedVis && cachedVis.length) return cachedVis;
-
-  let available = [];
-  try {
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`);
-    if (!res.ok) {
-      const errTxt = await res.text();
-      throw new Error(`Chave rejeitada (${res.status}): ${errTxt.slice(0, 120)}`);
-    }
-    const data = await res.json();
-    available = (data.models || [])
-      .filter(m => (m.supportedGenerationMethods || []).includes("generateContent"))
-      .map(m => m.name.replace("models/", ""))
-      .filter(m => m !== "gemini-2.5-flash" && m !== "gemini-2.5-pro" && m !== "gemini-2.0-flash");
-  } catch (e) {
-    if (e.message.startsWith("Chave rejeitada")) throw e;
-  }
-
-  const visList = [
-    ...VIS_PRIORITY.filter(m => !available.length || available.includes(m)),
-    ...available.filter(m => (m.includes("flash") || m.includes("hydrogen")) && !m.includes("image") && !m.includes("tts") && !m.includes("live") && !m.includes("audio"))
-  ];
-  const uniqueVis = [...new Set(visList.length ? visList : VIS_PRIORITY)];
-  localStorage.setItem("gemini_vis_list", JSON.stringify(uniqueVis));
-  return uniqueVis;
-}
-
-$("testKey").onclick = async () => {
-  const key = $("apiKey").value.trim();
-  if (!key) { $("keyStatus").textContent = "⚠️ Cole a chave primeiro."; return; }
-  localStorage.setItem("gemini_api_key", key);
-  localStorage.removeItem("gemini_vis_list");
-  $("keyStatus").textContent = "⏳ Testando conexão com modelos atuais...";
-  try {
-    const visList = await getCandidateModels(key);
-    let workingVis = null;
-    for (const model of visList) {
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ contents: [{ parts: [{ text: "ok" }] }] })
-      });
-      if (r.ok) { workingVis = model; break; }
-    }
-    if (!workingVis) throw new Error("Nenhum modelo de texto/visão respondeu. Verifique sua chave.");
-    localStorage.setItem("gemini_vis_list", JSON.stringify([workingVis, ...visList.filter(x => x !== workingVis)]));
-    $("keyStatus").textContent = `✅ Chave ativa! Classificador: ${workingVis}`;
-  } catch (err) {
-    $("keyStatus").textContent = "❌ " + err.message;
-  }
-};
-
-function renderBaseImg() {
-  if (BASE_IMG) {
-    $("basePrev").src = BASE_IMG;
-    $("basePrev").classList.remove("hidden");
-    $("baseDel").classList.remove("hidden");
-  } else {
-    $("basePrev").classList.add("hidden");
-    $("baseDel").classList.add("hidden");
-  }
-}
-$("baseCam").onclick = () => $("inBaseCam").click();
-$("baseGal").onclick = () => $("inBaseGal").click();
-const handleBaseUpload = async e => {
-  const f = e.target.files[0];
-  if (!f) return;
-  BASE_IMG = await resizeImage(f, 700);
-  await saveItem("meta", { id: "base_img", data: BASE_IMG });
-  renderBaseImg();
-  e.target.value = "";
-};
-$("inBaseCam").onchange = handleBaseUpload;
-$("inBaseGal").onchange = handleBaseUpload;
-$("baseDel").onclick = async () => {
-  BASE_IMG = null;
-  await deleteItem("meta", "base_img");
-  renderBaseImg();
-};
-
-async function analisarImagemComIA(dataUrl) {
-  const key = (localStorage.getItem("gemini_api_key") || "").trim();
-  if (!key) {
-    await new Promise(r => setTimeout(r, 500));
-    const mocks = [
-      { _source: "SIMULAÇÃO (sem API Key)", categoria: "parte_de_cima", subtipo: "camiseta", modelagem: "oversized", cor_principal: "verde_musgo", familia_cor: "terrosa", acabamento: "estonado", estilo: ["streetwear", "casual"] },
-      { _source: "SIMULAÇÃO (sem API Key)", categoria: "parte_de_baixo", subtipo: "calca_cargo", modelagem: "reta", cor_principal: "preto", familia_cor: "neutra_escura", acabamento: "liso", estilo: ["streetwear", "casual"] },
-      { _source: "SIMULAÇÃO (sem API Key)", categoria: "calcado", subtipo: "tenis_skate", modelagem: "regular", cor_principal: "preto_e_branco", familia_cor: "neutra_escura", acabamento: "liso", estilo: ["streetwear", "casual"] }
-    ];
-    return mocks[mockIdx++ % mocks.length];
-  }
-
-  const visList = await getCandidateModels(key);
-  const base64 = dataUrl.split(",")[1];
-  const prompt = `Classifique a peça de roupa/calçado desta foto em JSON estrito:
-{"categoria":"parte_de_cima|parte_de_baixo|calcado|terceira_peca","subtipo":"camiseta|camisa|moletom|jaqueta|calca_jeans|calca_cargo|calca_jogger|calca_chino|calca_esportiva|bermuda|tenis_skate|tenis_casual|tenis_esportivo","modelagem":"slim|regular|oversized|reta|larga_baggy","cor_principal":"nome_cor_em_minusculo","familia_cor":"neutra_clara|neutra_escura|terrosa|ponto_de_cor","acabamento":"liso|estampado|estonado|texturizado","estilo":["streetwear|casual|esportivo_treino|alinhado"]}`;
-
-  let lastErr = "Servidor IA ocupado (503).";
-  for (const model of visList) {
-    try {
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 9000);
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`, {
-        method: "POST",
-        signal: ctrl.signal,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }, { inlineData: { mimeType: "image/jpeg", data: base64 } }] }],
-          generationConfig: { responseMimeType: "application/json", temperature: 0.1 }
-        })
-      });
-      clearTimeout(timer);
-
-      if (!res.ok) {
-        lastErr = `${model} (${res.status})`;
-        continue;
-      }
-
-      const json = await res.json();
-      const txt = json.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (!txt) continue;
-      const parsed = JSON.parse(txt);
-      parsed._source = `✨ IA (${model})`;
-      localStorage.setItem("gemini_vis_list", JSON.stringify([model, ...visList.filter(x => x !== model)]));
-      return parsed;
-    } catch (e) {
-      lastErr = `${model} ocupado`;
-      continue;
-    }
-  }
-  throw new Error(lastErr);
-}
-
-function openModal(item, isNew = true) {
-  const state = JSON.parse(JSON.stringify(item));
-  if (!Array.isArray(state.estilo) || !state.estilo.length) state.estilo = ["casual"];
-  const render = () => {
-    const subs = CAT[state.categoria] || [];
-    if (!subs.includes(state.subtipo)) state.subtipo = subs[0];
-    $("sh").innerHTML = `
-      <span class="badge">${state._source || "Editando peça"}</span>
-      <h3 style="margin-top:0">${isNew ? "Confirmar etiquetas" : "Editar peça"}</h3>
-      <img src="${state.imagem_url}">
-      <label class="mut">Categoria</label>
-      <div class="chips" id="c_cat">${Object.keys(CAT).map(c => `<button type="button" class="chip ${state.categoria===c?'on':''}" data-v="${c}">${lab(c)}</button>`).join("")}</div>
-      <label class="mut">Tipo</label>
-      <div class="chips" id="c_sub">${subs.map(s => `<button type="button" class="chip ${state.subtipo===s?'on':''}" data-v="${s}">${lab(s)}</button>`).join("")}</div>
-      <label class="mut">Modelagem</label>
-      <div class="chips" id="c_mod">${MOD.map(m => `<button type="button" class="chip ${state.modelagem===m?'on':''}" data-v="${m}">${lab(m)}</button>`).join("")}</div>
-      <label class="mut">Família de cor</label>
-      <div class="chips" id="c_fam">${FAMS.map(f => `<button type="button" class="chip ${state.familia_cor===f?'on':''}" data-v="${f}">${lab(f)}</button>`).join("")}</div>
-      <label class="mut">Cor principal</label>
-      <input id="inpCor" value="${(state.cor_principal || "").replace(/_/g, " ")}" style="margin-bottom:10px">
-      <label class="mut">Acabamento</label>
-      <div class="chips" id="c_acab">${ACAB.map(a => `<button type="button" class="chip ${state.acabamento===a?'on':''}" data-v="${a}">${lab(a)}</button>`).join("")}</div>
-      <label class="mut">Estilo</label>
-      <div class="chips" id="c_est">${EST.map(e => `<button type="button" class="chip ${state.estilo.includes(e)?'on':''}" data-v="${e}">${lab(e)}</button>`).join("")}</div>
-      <div class="row" style="margin-top:12px">
-        <button type="button" class="p" id="btnSaveItem" style="flex:1">Salvar peça</button>
-        <button type="button" id="btnCancelItem">Cancelar</button>
-      </div>
-    `;
-    const bind = (id, key, multi = false) => {
-      $(id).querySelectorAll(".chip").forEach(b => b.onclick = () => {
-        const v = b.dataset.v;
-        if (multi) {
-          state.estilo = state.estilo.includes(v) ? state.estilo.filter(x => x !== v) : [...state.estilo, v];
-          if (!state.estilo.length) state.estilo = [v];
-        } else state[key] = v;
-        render();
-      });
-    };
-    bind("c_cat", "categoria");
-    bind("c_sub", "subtipo");
-    bind("c_mod", "modelagem");
-    bind("c_fam", "familia_cor");
-    bind("c_acab", "acabamento");
-    bind("c_est", "estilo", true);
-    $("inpCor").oninput = e => state.cor_principal = e.target.value.trim().toLowerCase().replace(/\s+/g, "_");
-    $("btnCancelItem").onclick = () => $("md").classList.remove("on");
-    $("btnSaveItem").onclick = async () => {
-      delete state._source;
-      state.nome = `${lab(state.subtipo)} ${state.modelagem === "oversized" ? "Oversized " : ""}${(state.cor_principal || "").replace(/_/g, " ")}`.trim();
-      const idx = P.findIndex(x => x.id === state.id);
-      if (idx >= 0) P[idx] = state; else P.unshift(state);
-      renderPecas();
-      $("md").classList.remove("on");
-      await saveItem("pecas", state);
-    };
-  };
-  render();
-  $("md").classList.add("on");
-}
-
-$("btnCam").onclick = () => $("inCam").click();
-$("btnGal").onclick = () => $("inGal").click();
-$("btnManual").onclick = () => {
-  $("inGal").dataset.manual = "1";
-  $("inGal").click();
-};
-
-const handleFiles = async e => {
-  const isManual = e.target.dataset.manual === "1";
-  e.target.dataset.manual = "";
-  const files = Array.from(e.target.files || []);
-  if (!files.length) return;
-  for (const f of files) {
-    let dataUrl = null;
-    try {
-      dataUrl = await resizeImage(f, 512);
-      if (isManual) throw new Error("Cadastro manual");
-      $("st").textContent = "⏳ Analisando peça com IA...";
-      const tags = await analisarImagemComIA(dataUrl);
-      const item = { id: Date.now() + "-" + Math.random().toString(36).slice(2, 6), imagem_url: dataUrl, ...tags };
-      $("st").textContent = "";
-      openModal(item, true);
-    } catch (err) {
-      $("st").textContent = "";
-      if (dataUrl) {
-        const fallbackItem = {
-          id: Date.now() + "-" + Math.random().toString(36).slice(2, 6),
-          imagem_url: dataUrl,
-          _source: isManual ? "Cadastro Manual" : "⚠️ Servidor Google ocupado — marque as etiquetas abaixo",
-          categoria: "calcado",
-          subtipo: "tenis_skate",
-          modelagem: "regular",
-          cor_principal: "preto",
-          familia_cor: "neutra_escura",
-          acabamento: "liso",
-          estilo: ["streetwear", "casual"]
-        };
-        openModal(fallbackItem, true);
-      }
-    }
-  }
-  e.target.value = "";
-};
-$("inCam").onchange = handleFiles;
-$("inGal").onchange = handleFiles;
-
-function renderPecas() {
-  $("pecas").innerHTML = P.map(p => `<div class="card item"><button class="x" onclick="delPeca('${p.id}')">×</button><img src="${p.imagem_url}" onclick="editPeca('${p.id}')"><div class="f"><b>${p.nome}</b><span class="mut">${lab(p.modelagem)} · ${lab(p.familia_cor)}</span></div></div>`).join("");
-}
-window.delPeca = async id => { P = P.filter(x => x.id !== id); renderPecas(); await deleteItem("pecas", id); };
-window.editPeca = id => { const it = P.find(x => x.id === id); if (it) openModal(it, false); };
-
-function isValidCombo(top, bot, shoe, oc, cl) {
-  if (oc !== "qualquer" && (!top.estilo.includes(oc) || !bot.estilo.includes(oc))) return false;
-  if (cl === "calor" && (top.subtipo === "moletom" || bot.subtipo === "calca_jogger")) return false;
-  if (cl === "frio" && bot.subtipo === "bermuda") return false;
-
-  if (top.modelagem === "oversized") {
-    if (bot.modelagem === "slim" || bot.subtipo === "calca_esportiva") return false;
-  }
-  const topSport = top.estilo.length === 1 && top.estilo[0] === "esportivo_treino";
-  const botSport = bot.estilo.length === 1 && bot.estilo[0] === "esportivo_treino";
-  if (topSport !== botSport) return false;
-
-  if (top.familia_cor === "terrosa" && bot.familia_cor === "terrosa") {
-    if (top.cor_principal === bot.cor_principal) return false;
-    if (shoe.familia_cor !== "neutra_clara") return false;
-  }
-  return true;
-}
-
-function buildReason(top, bot, shoe) {
-  if (top.familia_cor === "terrosa" && bot.familia_cor === "neutra_clara")
-    return `O tom ${bot.cor_principal.replace(/_/g, " ")} ilumina o ${top.cor_principal.replace(/_/g, " ")} e o ${shoe.nome} fecha a base limpa.`;
-  if (top.modelagem === "oversized")
-    return `Caimento oversized equilibrado com ${lab(bot.subtipo).toLowerCase()} e ancorado pelo ${shoe.nome}.`;
-  return `Combinação harmônica de ${lab(top.familia_cor).toLowerCase()} com ${lab(bot.familia_cor).toLowerCase()}.`;
-}
-
-function dataUrlToFile(dataUrl, filename) {
-  const arr = dataUrl.split(",");
-  const mime = arr[0].match(/:(.*?);/)[1];
-  const bstr = atob(arr[1]);
-  let n = bstr.length;
-  const u8arr = new Uint8Array(n);
-  while (n--) u8arr[n] = bstr.charCodeAt(n);
-  return new File([new Blob([u8arr], { type: mime })], filename, { type: "image/jpeg" });
-}
-
-window.enviarParaGemini = async idx => {
-  const c = ALL_COMBOS[idx];
-  const resBox = $("tryRes_" + idx);
-  if (!BASE_IMG) {
-    resBox.innerHTML = `<p class="mut">⚠️ Cadastre sua <b>Foto base de corpo inteiro</b> na aba <b>Perfil & IA</b> primeiro.</p>`;
-    return;
-  }
-
-  const prompt = `Vista a pessoa da primeira foto usando exatamente as três peças das imagens seguintes, mantendo perfeitamente o rosto, o corpo, a pose e o fundo originais da pessoa:
-1. Parte de cima (imagem 2): ${c.top.nome}, modelagem ${c.top.modelagem}, acabamento ${c.top.acabamento}.
-2. Parte de baixo (imagem 3): ${c.bot.nome}, modelagem ${c.bot.modelagem}.
-3. Calçado (imagem 4): ${c.shoe.nome}.
-Respeite o caimento realista do tecido (especialmente se for oversized), as estampas e a iluminação natural.`;
-
-  try { await navigator.clipboard.writeText(prompt); } catch (e) {}
-
-  const files = [
-    dataUrlToFile(BASE_IMG, "1-pessoa-base.jpg"),
-    dataUrlToFile(c.top.imagem_url, "2-parte-de-cima.jpg"),
-    dataUrlToFile(c.bot.imagem_url, "3-parte-de-baixo.jpg"),
-    dataUrlToFile(c.shoe.imagem_url, "4-calcado.jpg")
-  ];
-
-  if (navigator.canShare && navigator.canShare({ files })) {
-    try {
-      await navigator.share({ title: "Montar Look no Gemini", text: prompt, files });
-      resBox.innerHTML = `<p class="mut">✅ Enviado ao Gemini! Depois de salvar a foto gerada, clique em <b>📸 Anexar foto</b> para guardar esse look para sempre.</p>`;
-      return;
-    } catch (err) {
-      if (err.name === "AbortError") return;
-    }
-  }
-  resBox.innerHTML = `<p class="mut">✅ Prompt copiado! Cole no Gemini junto com as 4 fotos e depois clique em <b>📸 Anexar foto</b>.</p>`;
-};
-
-window.abrirAnexoLook = idx => $("inAttach_" + idx).click();
-
-window.anexarFotoLook = async (idx, input) => {
-  const file = input.files?.[0];
-  if (!file) return;
-  const c = ALL_COMBOS[idx];
-  const resBox = $("tryRes_" + idx);
-  resBox.innerHTML = `<p class="mut">⏳ Salvando foto no seu guarda-roupa na nuvem...</p>`;
-
-  const tryonUrl = await resizeImage(file, 720);
-  c.tryon_url = tryonUrl;
-
-  const key = comboKey(c.top, c.bot, c.shoe);
-  const existing = FAV.find(f => f.combo_key === key);
-  const favObj = existing
-    ? { ...existing, tryon_url: tryonUrl }
-    : { id: Date.now() + "", combo_key: key, top: c.top, bot: c.bot, shoe: c.shoe, tryon_url: tryonUrl };
-
-  if (existing) FAV[FAV.findIndex(f => f.id === existing.id)] = favObj;
-  else FAV.unshift(favObj);
-
-  renderFavs();
-  await saveItem("favs", favObj);
-
-  resBox.innerHTML = `
-    <p class="mut">✅ <b>Foto salva neste look!</b></p>
-    <img src="${tryonUrl}" class="tryon-img">
-  `;
-  const btnAttach = $("btnAttach_" + idx);
-  if (btnAttach) btnAttach.textContent = "🔄 Trocar foto";
-  input.value = "";
-};
-
-function renderLookCard(c, i) {
-  return `
-    <div class="box">
-      <div class="row" style="justify-content:space-between;margin-bottom:4px">
-        <h3 style="margin:0">Look #${i + 1} · ${lab(c.top.estilo[0])}</h3>
-        ${c.tryon_url ? `<span class="badge ok">✅ Já provado</span>` : ""}
-      </div>
-      <p class="mut">${buildReason(c.top, c.bot, c.shoe)}</p>
-      <div class="look">
-        <div><img src="${c.top.imagem_url}"><span>${c.top.nome}</span></div>
-        <div><img src="${c.bot.imagem_url}"><span>${c.bot.nome}</span></div>
-        <div><img src="${c.shoe.imagem_url}"><span>${c.shoe.nome}</span></div>
-      </div>
-      <div class="row" style="margin-bottom:0">
-        <button class="p" onclick="enviarParaGemini(${i})">✨ Vestir no Gemini</button>
-        <button id="btnAttach_${i}" onclick="abrirAnexoLook(${i})">${c.tryon_url ? "🔄 Trocar foto" : "📸 Anexar foto"}</button>
-        <input id="inAttach_${i}" type="file" accept="image/*" hidden onchange="anexarFotoLook(${i}, this)">
-      </div>
-      <div id="tryRes_${i}">
-        ${c.tryon_url ? `<img src="${c.tryon_url}" class="tryon-img">` : ""}
-      </div>
-    </div>
-  `;
-}
-
-function appendNextCombos(batchSize = 6) {
-  const slice = ALL_COMBOS.slice(SHOWN_COUNT, SHOWN_COUNT + batchSize);
-  const html = slice.map((c, offset) => renderLookCard(c, SHOWN_COUNT + offset)).join("");
-  $("out").insertAdjacentHTML("beforeend", html);
-  SHOWN_COUNT += slice.length;
-  $("msg").textContent = `Mostrando ${SHOWN_COUNT} de ${ALL_COMBOS.length} combinação(ões) válidas:`;
-  if (SHOWN_COUNT < ALL_COMBOS.length) {
-    $("moreWrap").classList.remove("hidden");
-    $("btnMore").textContent = `➕ Mostrar mais (${ALL_COMBOS.length - SHOWN_COUNT} restantes)`;
-  } else {
-    $("moreWrap").classList.add("hidden");
-  }
-}
-
-$("btnMore").onclick = () => appendNextCombos(6);
-
-$("gen").onclick = () => {
-  const tops = P.filter(x => x.categoria === "parte_de_cima");
-  const bots = P.filter(x => x.categoria === "parte_de_baixo");
-  const shoes = P.filter(x => x.categoria === "calcado");
-  if (!tops.length || !bots.length || !shoes.length) {
-    $("msg").textContent = "Cadastre pelo menos 1 parte de cima, 1 parte de baixo e 1 calçado na aba Peças.";
-    $("moreWrap").classList.add("hidden");
-    return;
-  }
-  const oc = $("oc").value, cl = $("cl").value;
-  const combos = [];
-  for (const t of tops) for (const b of bots) for (const s of shoes) {
-    if (isValidCombo(t, b, s, oc, cl)) {
-      const saved = FAV.find(f => f.combo_key === comboKey(t, b, s));
-      combos.push({ top: t, bot: b, shoe: s, tryon_url: saved?.tryon_url || null, isSaved: !!saved });
-    }
-  }
-  if (!combos.length) {
-    $("msg").textContent = "Nenhuma combinação passou nas regras de proporção/cor para esse filtro. Tente mudar o filtro ou adicionar peças neutras.";
-    $("out").innerHTML = "";
-    $("moreWrap").classList.add("hidden");
-    return;
-  }
-  combos.sort(() => Math.random() - 0.5);
-  ALL_COMBOS = combos;
-  SHOWN_COUNT = 0;
-  $("out").innerHTML = "";
-  appendNextCombos(6);
-};
-
-function renderFavs() {
-  $("favs").innerHTML = FAV.length ? FAV.map(f => `
-    <div class="card" style="margin-bottom:10px">
-      <button class="x" onclick="delFav('${f.id}')">×</button>
-      <div class="look">
-        <div><img src="${f.top.imagem_url}"><span>${f.top.nome}</span></div>
-        <div><img src="${f.bot.imagem_url}"><span>${f.bot.nome}</span></div>
-        <div><img src="${f.shoe.imagem_url}"><span>${f.shoe.nome}</span></div>
-      </div>
-      ${f.tryon_url ? `<img src="${f.tryon_url}" class="tryon-img">` : `
-        <div class="row" style="margin-bottom:0">
-          <button onclick="anexarNoFavorito('${f.id}')">📸 Anexar foto gerada</button>
-          <input id="inFavAttach_${f.id}" type="file" accept="image/*" hidden onchange="salvarFotoNoFavorito('${f.id}', this)">
-        </div>
-      `}
-    </div>
-  `).join("") : `<p class="mut">Nenhum look salvo ainda.</p>`;
-}
-window.anexarNoFavorito = id => $("inFavAttach_" + id).click();
-window.salvarFotoNoFavorito = async (id, input) => {
-  const file = input.files?.[0];
-  if (!file) return;
-  const f = FAV.find(x => x.id === id);
-  if (!f) return;
-  f.tryon_url = await resizeImage(file, 720);
-  renderFavs();
-  await saveItem("favs", f);
-};
-window.delFav = async id => { FAV = FAV.filter(x => x.id !== id); renderFavs(); await deleteItem("favs", id); };
-
-(async () => {
-  dbh = await openDB();
-  P = await lAll("pecas");
-  FAV = await lAll("favs");
-  const meta = await lAll("meta");
-  const b = meta.find(x => x.id === "base_img");
-  if (b) BASE_IMG = b.data;
-  loadSettings();
-  renderPecas();
-  renderBaseImg();
+<script type="module" src="./app.js"></script>
+<script>
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
-})();
 </script>
 </body>
 </html>
