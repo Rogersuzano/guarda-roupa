@@ -535,30 +535,45 @@ Formato JSON de saída:
 
   let lastErr = "Nenhum modelo disponível.";
   for (const model of visList) {
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }, { inlineData: { mimeType: "image/jpeg", data: base64 } }] }],
-        generationConfig: { responseMimeType: "application/json", temperature: 0.1 }
-      })
-    });
-    if (res.status === 404 || res.status === 429) {
-      lastErr = `${model} indisponível (${res.status})`;
-      continue;
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }, { inlineData: { mimeType: "image/jpeg", data: base64 } }] }],
+          generationConfig: { responseMimeType: "application/json", temperature: 0.1 }
+        })
+      });
+
+      if (res.status === 503 || res.status === 500 || res.status === 502) {
+        lastErr = `${model} sobrecarregado (${res.status})`;
+        if (attempt === 1) {
+          $("st").textContent = `⏳ Servidor ocupado (503), tentando novamente...`;
+          await new Promise(r => setTimeout(r, 1500));
+          continue;
+        }
+        break;
+      }
+
+      if (res.status === 404 || res.status === 429) {
+        lastErr = `${model} indisponível (${res.status})`;
+        break;
+      }
+
+      if (!res.ok) {
+        const errTxt = await res.text();
+        throw new Error(`Erro API (${res.status}) em ${model}: ${errTxt.slice(0, 120)}`);
+      }
+
+      const json = await res.json();
+      const txt = json.candidates[0].content.parts[0].text;
+      const parsed = JSON.parse(txt);
+      parsed._source = `✨ IA (${model})`;
+      localStorage.setItem("gemini_vis_list", JSON.stringify([model, ...visList.filter(x => x !== model)]));
+      return parsed;
     }
-    if (!res.ok) {
-      const errTxt = await res.text();
-      throw new Error(`Erro API (${res.status}) em ${model}: ${errTxt.slice(0, 120)}`);
-    }
-    const json = await res.json();
-    const txt = json.candidates[0].content.parts[0].text;
-    const parsed = JSON.parse(txt);
-    parsed._source = `✨ IA (${model})`;
-    localStorage.setItem("gemini_vis_list", JSON.stringify([model, ...visList.filter(x => x !== model)]));
-    return parsed;
   }
-  throw new Error(lastErr);
+  throw new Error(lastErr + " — Tente novamente em alguns segundos ou cadastre manualmente.");
 }
 
 function openModal(item, isNew = true) {
@@ -629,14 +644,32 @@ const handleFiles = async e => {
   if (!files.length) return;
   for (const f of files) {
     $("st").textContent = "⏳ Analisando peça com IA...";
+    let dataUrl = null;
     try {
-      const dataUrl = await resizeImage(f, 650);
+      dataUrl = await resizeImage(f, 650);
       const tags = await analisarImagemComIA(dataUrl);
       const item = { id: Date.now() + "-" + Math.random().toString(36).slice(2, 6), imagem_url: dataUrl, ...tags };
       $("st").textContent = "";
       openModal(item, true);
     } catch (err) {
-      $("st").textContent = "❌ " + err.message;
+      $("st").textContent = "⚠️ IA ocupada, abrindo manual...";
+      if (dataUrl) {
+        const fallbackItem = {
+          id: Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+          imagem_url: dataUrl,
+          _source: "⚠️ IA ocupada (503) — selecione as etiquetas",
+          categoria: "calcado",
+          subtipo: "tenis_casual",
+          modelagem: "regular",
+          cor_principal: "preto",
+          familia_cor: "neutra_escura",
+          acabamento: "liso",
+          estilo: ["streetwear", "casual"]
+        };
+        openModal(fallbackItem, true);
+      } else {
+        $("st").textContent = "❌ " + err.message;
+      }
     }
   }
   e.target.value = "";
@@ -692,7 +725,7 @@ function dataUrlToFile(dataUrl, filename) {
   return new File([u8arr], filename, { type: mime });
 }
 
-/* ---------- PROVADOR VIRTUAL DIRETO NO APP (HUGGING FACE VIRTUAL TRY-ON GRÁTIS) ---------- */
+/* ---------- VESTIR EM 2 PASSOS SEQUENCIAIS (1º CAMISETA -> 2º CALÇA) ---------- */
 window.vestirDiretoNoApp = async idx => {
   const resBox = $("tryRes_" + idx);
   if (!BASE_IMG) {
@@ -703,61 +736,91 @@ window.vestirDiretoNoApp = async idx => {
   const c = window._currentPicks[idx];
   const btn = $("btnTryDirect_" + idx);
   btn.disabled = true;
-  btn.textContent = "⏳ Vestindo no seu corpo (15-40s)...";
-  resBox.innerHTML = `<p class="mut">⏳ Conectando ao motor gratuito de Virtual Try-On... (como usa GPU comunitária grátis, pode levar alguns segundos na fila)</p>`;
 
   try {
     const personBlob = await dataUrlToBlob(BASE_IMG);
-    const garmentBlob = await dataUrlToBlob(c.top.imagem_url);
+    const topBlob = await dataUrlToBlob(c.top.imagem_url);
+    const botBlob = await dataUrlToBlob(c.bot.imagem_url);
 
-    const spaces = ["yisol/IDM-VTON", "levihsu/OOTDiffusion"];
-    let finalUrl = null;
-    let lastErr = "";
+    // ETAPA 1: Vestir parte de cima (Upper-body) usando OOTDiffusion (que suporta Upper + Lower) ou IDM-VTON
+    btn.textContent = "⏳ Etapa 1/2: Vestindo camiseta...";
+    resBox.innerHTML = `<p class="mut">⏳ <b>Etapa 1 de 2:</b> Aplicando ${c.top.nome} na sua foto base...</p>`;
 
-    for (const space of spaces) {
-      try {
-        const app = await Client.connect(space);
-        if (space === "yisol/IDM-VTON") {
-          const result = await app.predict("/tryon", [
-            { background: personBlob, layers: [], composite: null },
-            garmentBlob,
-            `${c.top.nome}, ${c.top.modelagem}`,
-            true,
-            true,
-            30,
-            42
-          ]);
-          const outObj = Array.isArray(result.data) ? result.data[0] : result.data;
-          finalUrl = outObj?.url || outObj;
-        } else {
-          const result = await app.predict("/process_hd", [
-            personBlob,
-            garmentBlob,
-            1,
-            20,
-            2.0,
-            -1
-          ]);
-          const outObj = Array.isArray(result.data) ? result.data[0]?.[0] || result.data[0] : result.data;
-          finalUrl = outObj?.image?.url || outObj?.url || outObj;
-        }
-        if (finalUrl) break;
-      } catch (e) {
-        lastErr = e.message || String(e);
-      }
+    let step1Url = null;
+    try {
+      const ootd = await Client.connect("levihsu/OOTDiffusion");
+      const r1 = await ootd.predict("/process_dc", [
+        personBlob,
+        topBlob,
+        "Upper-body",
+        1,
+        20,
+        2.0,
+        -1
+      ]);
+      const out1 = Array.isArray(r1.data) ? r1.data[0]?.[0] || r1.data[0] : r1.data;
+      step1Url = out1?.image?.url || out1?.url || out1;
+    } catch (e1) {
+      // Fallback Etapa 1 via IDM-VTON
+      const idm = await Client.connect("yisol/IDM-VTON");
+      const r1 = await idm.predict("/tryon", [
+        { background: personBlob, layers: [], composite: null },
+        topBlob,
+        `${c.top.nome}, ${c.top.modelagem}`,
+        true,
+        true,
+        30,
+        42
+      ]);
+      const out1 = Array.isArray(r1.data) ? r1.data[0] : r1.data;
+      step1Url = out1?.url || out1;
     }
 
-    if (!finalUrl) throw new Error("A fila gratuita está ocupada no momento (" + lastErr.slice(0, 80) + "). Use o botão 'Via Gemini' ao lado que nunca falha!");
+    if (!step1Url) throw new Error("Não foi possível aplicar a camiseta na Etapa 1.");
+
+    // Mostra resultado parcial da Etapa 1 enquanto processa a calça
+    resBox.innerHTML = `
+      <p class="mut">✅ Camiseta aplicada! ⏳ <b>Etapa 2 de 2:</b> Aplicando ${c.bot.nome}...</p>
+      <img src="${step1Url}" class="tryon-img">
+    `;
+    btn.textContent = "⏳ Etapa 2/2: Vestindo calça...";
+
+    // ETAPA 2: Pegar a foto já com a camiseta e vestir a calça (Lower-body)
+    let finalUrl = step1Url;
+    try {
+      const step1Blob = await dataUrlToBlob(step1Url);
+      const ootd2 = await Client.connect("levihsu/OOTDiffusion");
+      const r2 = await ootd2.predict("/process_dc", [
+        step1Blob,
+        botBlob,
+        "Lower-body",
+        1,
+        20,
+        2.0,
+        -1
+      ]);
+      const out2 = Array.isArray(r2.data) ? r2.data[0]?.[0] || r2.data[0] : r2.data;
+      const url2 = out2?.image?.url || out2?.url || out2;
+      if (url2) finalUrl = url2;
+    } catch (e2) {
+      resBox.innerHTML = `
+        <p class="mut">⚠️ Camiseta vestida com sucesso, mas a fila da Etapa 2 (calça) estava ocupada. Use <b>Via Gemini</b> ao lado para trocar o look completo de uma vez.</p>
+        <img src="${step1Url}" class="tryon-img">
+      `;
+      c.tryon_url = step1Url;
+      return;
+    }
 
     c.tryon_url = finalUrl;
     resBox.innerHTML = `
+      <p class="mut">✅ Look completo (camiseta + calça) aplicado! <i>(Para trocar também o tênis, use o botão <b>Via Gemini</b> ao lado)</i>.</p>
       <img src="${finalUrl}" class="tryon-img">
       <div class="row" style="margin-top:8px;margin-bottom:0">
         <a href="${finalUrl}" target="_blank" download="meu-look.png"><button>⬇ Abrir / Baixar foto</button></a>
       </div>
     `;
   } catch (err) {
-    resBox.innerHTML = `<p class="mut">⚠️ ${err.message}</p>`;
+    resBox.innerHTML = `<p class="mut">⚠️ A fila gratuita está ocupada no momento (${err.message.slice(0, 80)}). Use o botão <b>✨ Via Gemini</b> ao lado que gera camiseta + calça + tênis juntos sem fila!</p>`;
   } finally {
     btn.disabled = false;
     btn.textContent = "👕 Vestir aqui no app";
