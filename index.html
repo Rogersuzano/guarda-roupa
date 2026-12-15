@@ -34,7 +34,7 @@ nav button{flex:1}nav button.on{background:var(--ac);color:var(--ac-tx);border-c
 .look{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
 .look img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;background:var(--bd)}
 .look span{display:block;font-size:.78rem;margin-top:4px;line-height:1.2}
-.tryon-img{width:100%;max-height:420px;object-fit:contain;border-radius:10px;margin-top:10px;background:var(--bd);display:block}
+.tryon-img{width:100%;max-height:460px;object-fit:contain;border-radius:10px;margin-top:10px;background:var(--bd);display:block}
 .hidden{display:none!important}
 #md{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center;z-index:20}
 #md.on{display:flex}
@@ -46,7 +46,6 @@ nav button{flex:1}nav button.on{background:var(--ac);color:var(--ac-tx);border-c
 .badge{display:inline-block;padding:2px 8px;border-radius:6px;font-size:.75rem;font-weight:600;margin-bottom:6px;background:var(--bd)}
 .top-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
 .sync-pill{font-size:.78rem;padding:4px 9px;border-radius:99px;background:var(--card);border:1px solid var(--bd);color:var(--mut)}
-.prompt-box{width:100%;font-size:.8rem;padding:8px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);margin-top:8px;font-family:inherit}
 </style>
 </head>
 <body>
@@ -142,6 +141,7 @@ nav button{flex:1}nav button.on{background:var(--ac);color:var(--ac-tx);border-c
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js";
 import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js";
+import { Client } from "https://cdn.jsdelivr.net/npm/@gradio/client/dist/index.min.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDAg-djDQH00STZxPI2oXJ9I-AmFyA8tuQ",
@@ -220,7 +220,6 @@ async function saveItem(colName, obj) {
       await setDoc(doc(db, "users", currentUser.uid, colName, obj.id), obj);
     } catch (e) {
       $("syncBadge").textContent = "⚠️ Erro nuvem";
-      console.error(e);
     }
   }
 }
@@ -230,9 +229,7 @@ async function deleteItem(colName, id) {
   if (currentUser) {
     try {
       await deleteDoc(doc(db, "users", currentUser.uid, colName, id));
-    } catch (e) {
-      console.error(e);
-    }
+    } catch (e) {}
   }
 }
 
@@ -243,9 +240,7 @@ $("btnLogin").onclick = async () => {
     $("authStatus").textContent = "❌ Erro no login: " + e.message;
   }
 };
-
 $("btnLogout").onclick = () => signOut(auth);
-
 $("btnSyncUp").onclick = async () => {
   if (!currentUser) return;
   $("authStatus").textContent = "⏳ Enviando peças locais para a nuvem...";
@@ -682,12 +677,9 @@ function buildReason(top, bot, shoe) {
   return `Combinação harmônica de ${lab(top.familia_cor).toLowerCase()} com ${lab(bot.familia_cor).toLowerCase()}.`;
 }
 
-function getTryOnPrompt(c) {
-  return `Vista a pessoa da primeira foto usando exatamente as três peças das imagens seguintes, mantendo perfeitamente o rosto, o corpo, a pose e o fundo originais da pessoa:
-1. Parte de cima (imagem 2): ${c.top.nome}, modelagem ${c.top.modelagem}, acabamento ${c.top.acabamento}.
-2. Parte de baixo (imagem 3): ${c.bot.nome}, modelagem ${c.bot.modelagem}.
-3. Calçado (imagem 4): ${c.shoe.nome}.
-Respeite o caimento realista do tecido (especialmente se for oversized), as estampas e a iluminação natural.`;
+async function dataUrlToBlob(dataUrl) {
+  const res = await fetch(dataUrl);
+  return await res.blob();
 }
 
 function dataUrlToFile(dataUrl, filename) {
@@ -700,11 +692,86 @@ function dataUrlToFile(dataUrl, filename) {
   return new File([u8arr], filename, { type: mime });
 }
 
-/* ---------- ENVIAR DIRETO PARA O CHAT (WEB SHARE API / DOWNLOAD KIT) ---------- */
+/* ---------- PROVADOR VIRTUAL DIRETO NO APP (HUGGING FACE VIRTUAL TRY-ON GRÁTIS) ---------- */
+window.vestirDiretoNoApp = async idx => {
+  const resBox = $("tryRes_" + idx);
+  if (!BASE_IMG) {
+    resBox.innerHTML = `<p class="mut">⚠️ Cadastre sua <b>Foto base de corpo inteiro</b> na aba <b>Perfil & IA</b> primeiro.</p>`;
+    return;
+  }
+
+  const c = window._currentPicks[idx];
+  const btn = $("btnTryDirect_" + idx);
+  btn.disabled = true;
+  btn.textContent = "⏳ Vestindo no seu corpo (15-40s)...";
+  resBox.innerHTML = `<p class="mut">⏳ Conectando ao motor gratuito de Virtual Try-On... (como usa GPU comunitária grátis, pode levar alguns segundos na fila)</p>`;
+
+  try {
+    const personBlob = await dataUrlToBlob(BASE_IMG);
+    const garmentBlob = await dataUrlToBlob(c.top.imagem_url);
+
+    const spaces = ["yisol/IDM-VTON", "levihsu/OOTDiffusion"];
+    let finalUrl = null;
+    let lastErr = "";
+
+    for (const space of spaces) {
+      try {
+        const app = await Client.connect(space);
+        if (space === "yisol/IDM-VTON") {
+          const result = await app.predict("/tryon", [
+            { background: personBlob, layers: [], composite: null },
+            garmentBlob,
+            `${c.top.nome}, ${c.top.modelagem}`,
+            true,
+            true,
+            30,
+            42
+          ]);
+          const outObj = Array.isArray(result.data) ? result.data[0] : result.data;
+          finalUrl = outObj?.url || outObj;
+        } else {
+          const result = await app.predict("/process_hd", [
+            personBlob,
+            garmentBlob,
+            1,
+            20,
+            2.0,
+            -1
+          ]);
+          const outObj = Array.isArray(result.data) ? result.data[0]?.[0] || result.data[0] : result.data;
+          finalUrl = outObj?.image?.url || outObj?.url || outObj;
+        }
+        if (finalUrl) break;
+      } catch (e) {
+        lastErr = e.message || String(e);
+      }
+    }
+
+    if (!finalUrl) throw new Error("A fila gratuita está ocupada no momento (" + lastErr.slice(0, 80) + "). Use o botão 'Via Gemini' ao lado que nunca falha!");
+
+    c.tryon_url = finalUrl;
+    resBox.innerHTML = `
+      <img src="${finalUrl}" class="tryon-img">
+      <div class="row" style="margin-top:8px;margin-bottom:0">
+        <a href="${finalUrl}" target="_blank" download="meu-look.png"><button>⬇ Abrir / Baixar foto</button></a>
+      </div>
+    `;
+  } catch (err) {
+    resBox.innerHTML = `<p class="mut">⚠️ ${err.message}</p>`;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "👕 Vestir aqui no app";
+  }
+};
+
 window.enviarParaGemini = async idx => {
   const c = window._currentPicks[idx];
   const resBox = $("tryRes_" + idx);
-  const prompt = getTryOnPrompt(c);
+  const prompt = `Vista a pessoa da primeira foto usando exatamente as três peças das imagens seguintes, mantendo perfeitamente o rosto, o corpo, a pose e o fundo originais da pessoa:
+1. Parte de cima (imagem 2): ${c.top.nome}, modelagem ${c.top.modelagem}, acabamento ${c.top.acabamento}.
+2. Parte de baixo (imagem 3): ${c.bot.nome}, modelagem ${c.bot.modelagem}.
+3. Calçado (imagem 4): ${c.shoe.nome}.
+Respeite o caimento realista do tecido (especialmente se for oversized), as estampas e a iluminação natural.`;
 
   try { await navigator.clipboard.writeText(prompt); } catch (e) {}
 
@@ -714,35 +781,16 @@ window.enviarParaGemini = async idx => {
   files.push(dataUrlToFile(c.bot.imagem_url, "3-parte-de-baixo.jpg"));
   files.push(dataUrlToFile(c.shoe.imagem_url, "4-calcado.jpg"));
 
-  // No celular (Android/iOS), abre o menu de compartilhamento nativo com as 4 fotos + texto prontos para escolher o app Gemini
   if (navigator.canShare && navigator.canShare({ files })) {
     try {
-      await navigator.share({
-        title: "Provador Virtual",
-        text: prompt,
-        files: files
-      });
-      resBox.innerHTML = `<p class="mut">✅ Compartilhado! Selecione o <b>Gemini</b> no menu do celular e clique em enviar.</p>`;
+      await navigator.share({ title: "Provador Virtual", text: prompt, files });
+      resBox.innerHTML = `<p class="mut">✅ Compartilhado! No Gemini, toque em <b>Colar</b> e envie.</p>`;
       return;
     } catch (err) {
       if (err.name === "AbortError") return;
     }
   }
-
-  // No computador (ou navegador sem Web Share de arquivos), copia o prompt e permite baixar as imagens com 1 clique
-  resBox.innerHTML = `
-    <div class="box" style="margin-top:10px;margin-bottom:0;background:var(--bg)">
-      <p class="mut" style="margin-top:0">✅ <b>Prompt copiado para sua área de transferência!</b></p>
-      <p class="mut">Como navegadores de computador não enviam arquivos direto para outra aba por segurança, baixe as fotos abaixo e cole tudo aqui no chat:</p>
-      <div class="row" style="margin-top:8px;margin-bottom:6px">
-        ${BASE_IMG ? `<a href="${BASE_IMG}" download="1-pessoa-base.jpg"><button>⬇ 1. Sua Foto</button></a>` : `<span class="mut">⚠️ Sem foto base cadastrada</span>`}
-        <a href="${c.top.imagem_url}" download="2-cima.jpg"><button>⬇ 2. Cima</button></a>
-        <a href="${c.bot.imagem_url}" download="3-baixo.jpg"><button>⬇ 3. Baixo</button></a>
-        <a href="${c.shoe.imagem_url}" download="4-tenis.jpg"><button>⬇ 4. Tênis</button></a>
-      </div>
-      <textarea class="prompt-box" rows="4" readonly>${prompt}</textarea>
-    </div>
-  `;
+  resBox.innerHTML = `<p class="mut">✅ Prompt copiado! Abra o Gemini e cole o texto junto com suas fotos.</p>`;
 };
 
 $("gen").onclick = () => {
@@ -777,7 +825,8 @@ $("gen").onclick = () => {
         <div><img src="${c.shoe.imagem_url}"><span>${c.shoe.nome}</span></div>
       </div>
       <div class="row" style="margin-bottom:0">
-        <button class="p" onclick="enviarParaGemini(${i})">✨ Vestir em mim (via Gemini)</button>
+        <button class="p" id="btnTryDirect_${i}" onclick="vestirDiretoNoApp(${i})">👕 Vestir aqui no app</button>
+        <button onclick="enviarParaGemini(${i})">✨ Via Gemini</button>
         <button onclick="favLook(${i})">⭐ Favoritar</button>
       </div>
       <div id="tryRes_${i}"></div>
