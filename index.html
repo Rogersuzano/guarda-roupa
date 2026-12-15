@@ -52,7 +52,7 @@ nav button{flex:1}nav button.on{background:var(--ac);color:var(--ac-tx);border-c
 <body>
 <main>
 <div class="top-bar">
-  <h1 style="margin:0">👕 Guarda-roupa <small style="font-size:.75rem;color:var(--mut)">v5</small></h1>
+  <h1 style="margin:0">👕 Guarda-roupa <small style="font-size:.75rem;color:var(--mut)">v6</small></h1>
   <span class="sync-pill" id="syncBadge">💾 Local</span>
 </div>
 
@@ -109,7 +109,20 @@ nav button{flex:1}nav button.on{background:var(--ac);color:var(--ac-tx);border-c
   </div>
 
   <div class="box">
-    <h3 style="margin-top:0">Gemini API Key (para classificar fotos)</h3>
+    <h3 style="margin-top:0">⚡ Cloudflare Worker URL (Provador Direto Grátis)</h3>
+    <p class="mut">Seu Worker já está pré-configurado abaixo para gerar as fotos direto no app usando FLUX.2.</p>
+    <div class="row" style="margin-top:8px">
+      <input id="cfUrl" type="url" placeholder="https://provador.roger-suz.workers.dev">
+    </div>
+    <div class="row">
+      <button class="p" id="saveCf">Salvar Worker</button>
+      <button class="d" id="delCf">Apagar</button>
+    </div>
+    <p class="mut" id="cfStatus"></p>
+  </div>
+
+  <div class="box">
+    <h3 style="margin-top:0">Gemini API Key (Classificação + Backup)</h3>
     <div class="row" style="margin-top:8px">
       <input id="apiKey" type="password" placeholder="Cole sua chave AIza... aqui">
     </div>
@@ -119,7 +132,7 @@ nav button{flex:1}nav button.on{background:var(--ac);color:var(--ac-tx);border-c
       <button id="testKey">Testar chave</button>
       <button class="d" id="delKey">Apagar</button>
     </div>
-    <p class="mut" id="keyStatus">A chave fica salva apenas neste aparelho (localStorage) e só é enviada ao Google.</p>
+    <p class="mut" id="keyStatus">A chave fica salva apenas neste aparelho (localStorage).</p>
   </div>
 
   <div class="box">
@@ -152,6 +165,8 @@ const firebaseConfig = {
   messagingSenderId: "319746855853",
   appId: "1:319746855853:web:6de1cd4f278fdcd9a28724"
 };
+
+const DEFAULT_CF_WORKER = "https://provador.roger-suz.workers.dev";
 
 const fbApp = initializeApp(firebaseConfig);
 const auth = getAuth(fbApp);
@@ -344,11 +359,29 @@ function resizeImage(file, maxDim = 512) {
         const c = document.createElement("canvas");
         c.width = w; c.height = h;
         c.getContext("2d").drawImage(img, 0, 0, w, h);
-        resolve(c.toDataURL("image/jpeg", 0.75));
+        resolve(c.toDataURL("image/jpeg", 0.78));
       };
       img.src = e.target.result;
     };
     reader.readAsDataURL(file);
+  });
+}
+
+function resizeDataUrl(dataUrl, maxDim = 512) {
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => {
+      let w = img.width, h = img.height;
+      if (w > maxDim || h > maxDim) {
+        if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+        else { w = Math.round(w * maxDim / h); h = maxDim; }
+      }
+      const c = document.createElement("canvas");
+      c.width = w; c.height = h;
+      c.getContext("2d").drawImage(img, 0, 0, w, h);
+      resolve(c.toDataURL("image/jpeg", 0.85));
+    };
+    img.src = dataUrl;
   });
 }
 
@@ -366,7 +399,26 @@ function loadSettings() {
   const k = localStorage.getItem("gemini_api_key") || "";
   $("apiKey").value = k;
   $("keyStatus").textContent = k ? "✅ API Key salva neste aparelho." : "⚠️ Sem API Key: cole sua chave AIza... acima e clique em Salvar.";
+
+  let cf = localStorage.getItem("cf_worker_url");
+  if (!cf) {
+    cf = DEFAULT_CF_WORKER;
+    localStorage.setItem("cf_worker_url", cf);
+  }
+  $("cfUrl").value = cf;
+  $("cfStatus").textContent = cf ? "✅ Worker Cloudflare ativo! O provador direto no app vai usar ele primeiro." : "ℹ️ Desativado: usando apenas envio para o Gemini.";
 }
+$("saveCf").onclick = () => {
+  const v = $("cfUrl").value.trim().replace(/\/$/, "");
+  if (!v) return;
+  localStorage.setItem("cf_worker_url", v);
+  loadSettings();
+};
+$("delCf").onclick = () => {
+  localStorage.setItem("cf_worker_url", "");
+  loadSettings();
+};
+
 $("saveKey").onclick = () => {
   const v = $("apiKey").value.trim();
   if (!v) return;
@@ -660,14 +712,41 @@ function buildReason(top, bot, shoe) {
   return `Combinação harmônica de ${lab(top.familia_cor).toLowerCase()} com ${lab(bot.familia_cor).toLowerCase()}.`;
 }
 
-function dataUrlToFile(dataUrl, filename) {
+function dataUrlToBlob(dataUrl) {
   const arr = dataUrl.split(",");
   const mime = arr[0].match(/:(.*?);/)[1];
   const bstr = atob(arr[1]);
   let n = bstr.length;
   const u8arr = new Uint8Array(n);
   while (n--) u8arr[n] = bstr.charCodeAt(n);
-  return new File([u8arr], filename, { type: mime });
+  return new Blob([u8arr], { type: mime });
+}
+
+function dataUrlToFile(dataUrl, filename) {
+  return new File([dataUrlToBlob(dataUrl)], filename, { type: "image/jpeg" });
+}
+
+async function gerarViaCloudflare(c, cfUrl) {
+  const p0 = await resizeDataUrl(BASE_IMG, 512);
+  const p1 = await resizeDataUrl(c.top.imagem_url, 512);
+  const p2 = await resizeDataUrl(c.bot.imagem_url, 512);
+  const p3 = await resizeDataUrl(c.shoe.imagem_url, 512);
+
+  const promptEn = `Full body fashion photo of the exact person from image 0 wearing the outfit from the reference images: wearing the ${c.top.modelagem} ${c.top.cor_principal.replace(/_/g, " ")} ${c.top.subtipo} from image 1, the ${c.bot.cor_principal.replace(/_/g, " ")} ${c.bot.subtipo.replace(/_/g, " ")} from image 2, and the ${c.shoe.cor_principal.replace(/_/g, " ")} sneakers from image 3. Keep the person's exact face, body proportions, natural pose, and realistic fabric drape.`;
+
+  const fd = new FormData();
+  fd.append("prompt", promptEn);
+  fd.append("input_image_0", dataUrlToBlob(p0), "0.jpg");
+  fd.append("input_image_1", dataUrlToBlob(p1), "1.jpg");
+  fd.append("input_image_2", dataUrlToBlob(p2), "2.jpg");
+  fd.append("input_image_3", dataUrlToBlob(p3), "3.jpg");
+
+  const res = await fetch(cfUrl, { method: "POST", body: fd });
+  const data = await res.json();
+  if (!res.ok || !data.image) {
+    throw new Error(data.error || `Erro Cloudflare (${res.status})`);
+  }
+  return data.image.startsWith("data:") ? data.image : `data:image/jpeg;base64,${data.image}`;
 }
 
 window.enviarParaGemini = async idx => {
@@ -690,25 +769,72 @@ Respeite o caimento realista do tecido (especialmente se for oversized), as esta
   if (navigator.canShare && navigator.canShare({ files })) {
     try {
       await navigator.share({ title: "Montar Look no Gemini", text: prompt, files });
-      resBox.innerHTML = `<p class="mut">✅ Enviado! Assim que o Gemini gerar a foto, salve no celular e clique em <b>📸 Anexar foto gerada</b> ao lado para guardar esse look para sempre.</p>`;
+      resBox.innerHTML = `<p class="mut">✅ Enviado ao Gemini! Depois de salvar a foto gerada, clique em <b>📸 Anexar foto</b> para guardar esse look.</p>`;
       return;
     } catch (err) {
       if (err.name === "AbortError") return;
     }
   }
-  resBox.innerHTML = `<p class="mut">✅ Prompt copiado! Cole no Gemini junto com as 4 fotos e depois clique em <b>📸 Anexar foto gerada</b> aqui.</p>`;
+  resBox.innerHTML = `<p class="mut">✅ Prompt copiado! Cole no Gemini junto com as 4 fotos e depois clique em <b>📸 Anexar foto</b>.</p>`;
 };
 
-window.abrirAnexoLook = idx => {
-  $("inAttach_" + idx).click();
+window.vestirHibrido = async idx => {
+  const resBox = $("tryRes_" + idx);
+  if (!BASE_IMG) {
+    resBox.innerHTML = `<p class="mut">⚠️ Cadastre sua <b>Foto base de corpo inteiro</b> na aba <b>Perfil & IA</b> primeiro.</p>`;
+    return;
+  }
+
+  const cfUrl = (localStorage.getItem("cf_worker_url") || "").trim();
+  if (!cfUrl) {
+    await window.enviarParaGemini(idx);
+    return;
+  }
+
+  const c = window._currentPicks[idx];
+  const btn = $("btnHybrid_" + idx);
+  btn.disabled = true;
+  btn.textContent = "⏳ Gerando via Cloudflare FLUX.2...";
+  resBox.innerHTML = `<p class="mut">⏳ Gerando imagem no seu corpo via Cloudflare Workers AI...</p>`;
+
+  try {
+    const imgUrl = await gerarViaCloudflare(c, cfUrl);
+    c.tryon_url = imgUrl;
+
+    const key = comboKey(c.top, c.bot, c.shoe);
+    const existing = FAV.find(f => f.combo_key === key);
+    const favObj = existing
+      ? { ...existing, tryon_url: imgUrl }
+      : { id: Date.now() + "", combo_key: key, top: c.top, bot: c.bot, shoe: c.shoe, tryon_url: imgUrl };
+
+    if (existing) FAV[FAV.findIndex(f => f.id === existing.id)] = favObj;
+    else FAV.unshift(favObj);
+
+    renderFavs();
+    await saveItem("favs", favObj);
+
+    resBox.innerHTML = `
+      <p class="mut">✅ <b>Gerado via Cloudflare AI e salvo na nuvem!</b></p>
+      <img src="${imgUrl}" class="tryon-img">
+    `;
+  } catch (err) {
+    resBox.innerHTML = `<p class="mut">⚠️ Cloudflare indisponível ou cota diária atingida (<i>${err.message.slice(0, 70)}</i>). Redirecionando automaticamente para o <b>Gemini</b>...</p>`;
+    await new Promise(r => setTimeout(r, 900));
+    await window.enviarParaGemini(idx);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "✨ Vestir em mim";
+  }
 };
+
+window.abrirAnexoLook = idx => $("inAttach_" + idx).click();
 
 window.anexarFotoLook = async (idx, input) => {
   const file = input.files?.[0];
   if (!file) return;
   const c = window._currentPicks[idx];
   const resBox = $("tryRes_" + idx);
-  resBox.innerHTML = `<p class="mut">⏳ Salvando foto do look no seu guarda-roupa na nuvem...</p>`;
+  resBox.innerHTML = `<p class="mut">⏳ Salvando foto no seu guarda-roupa na nuvem...</p>`;
 
   const tryonUrl = await resizeImage(file, 720);
   c.tryon_url = tryonUrl;
@@ -719,22 +845,18 @@ window.anexarFotoLook = async (idx, input) => {
     ? { ...existing, tryon_url: tryonUrl }
     : { id: Date.now() + "", combo_key: key, top: c.top, bot: c.bot, shoe: c.shoe, tryon_url: tryonUrl };
 
-  if (existing) {
-    const i = FAV.findIndex(f => f.id === existing.id);
-    FAV[i] = favObj;
-  } else {
-    FAV.unshift(favObj);
-  }
+  if (existing) FAV[FAV.findIndex(f => f.id === existing.id)] = favObj;
+  else FAV.unshift(favObj);
 
   renderFavs();
   await saveItem("favs", favObj);
 
   resBox.innerHTML = `
-    <p class="mut">✅ <b>Foto salva neste look!</b> Você não precisa gerar essa combinação novamente.</p>
+    <p class="mut">✅ <b>Foto salva neste look!</b></p>
     <img src="${tryonUrl}" class="tryon-img">
   `;
   const btnAttach = $("btnAttach_" + idx);
-  if (btnAttach) btnAttach.textContent = "🔄 Trocar foto anexada";
+  if (btnAttach) btnAttach.textContent = "🔄 Trocar foto";
   input.value = "";
 };
 
@@ -776,9 +898,9 @@ $("gen").onclick = () => {
         <div><img src="${c.shoe.imagem_url}"><span>${c.shoe.nome}</span></div>
       </div>
       <div class="row" style="margin-bottom:0">
-        <button class="p" onclick="enviarParaGemini(${i})">✨ Montar no Gemini</button>
-        <button id="btnAttach_${i}" onclick="abrirAnexoLook(${i})">${c.tryon_url ? "🔄 Trocar foto" : "📸 Anexar foto gerada"}</button>
-        <button onclick="favLook(${i})">⭐ Salvar</button>
+        <button class="p" id="btnHybrid_${i}" onclick="vestirHibrido(${i})">✨ Vestir em mim</button>
+        <button onclick="enviarParaGemini(${i})">📲 Via Gemini</button>
+        <button id="btnAttach_${i}" onclick="abrirAnexoLook(${i})">${c.tryon_url ? "🔄 Trocar foto" : "📸 Anexar foto"}</button>
         <input id="inAttach_${i}" type="file" accept="image/*" hidden onchange="anexarFotoLook(${i}, this)">
       </div>
       <div id="tryRes_${i}">
@@ -787,24 +909,6 @@ $("gen").onclick = () => {
     </div>
   `).join("");
   window._currentPicks = picks;
-};
-
-window.favLook = async idx => {
-  const c = window._currentPicks[idx];
-  const key = comboKey(c.top, c.bot, c.shoe);
-  const existing = FAV.find(f => f.combo_key === key);
-  const fav = existing
-    ? { ...existing, tryon_url: c.tryon_url || existing.tryon_url || null }
-    : { id: Date.now() + "", combo_key: key, top: c.top, bot: c.bot, shoe: c.shoe, tryon_url: c.tryon_url || null };
-
-  if (existing) {
-    const i = FAV.findIndex(f => f.id === existing.id);
-    FAV[i] = fav;
-  } else {
-    FAV.unshift(fav);
-  }
-  renderFavs();
-  await saveItem("favs", fav);
 };
 
 function renderFavs() {
