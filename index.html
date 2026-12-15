@@ -141,6 +141,24 @@ const LAB = {
   larga_baggy: "Larga/Baggy", esportivo_treino: "Esportivo/Treino"
 };
 
+const VIS_PRIORITY = [
+  "gemini-4-hydrogen",
+  "gemini-3.8-flash",
+  "gemini-3.6-flash",
+  "gemini-3.5-flash-lite",
+  "gemini-3.1-flash-lite",
+  "gemini-3-flash",
+  "gemini-2.5-flash-lite"
+];
+
+const IMG_PRIORITY = [
+  "gemini-nano-banana-3",
+  "gemini-3.1-flash-image",
+  "gemini-3-pro-image",
+  "gemini-2.5-flash-image",
+  "gemini-3.1-flash-lite-image"
+];
+
 const $ = id => document.getElementById(id);
 const lab = k => LAB[k] || k.replace(/_/g, " ");
 let P = [], FAV = [], BASE_IMG = null, dbh = null, mockIdx = 0;
@@ -208,8 +226,8 @@ $("saveKey").onclick = () => {
   const v = $("apiKey").value.trim();
   if (!v) return;
   localStorage.setItem("gemini_api_key", v);
-  localStorage.removeItem("gemini_vision_model");
-  localStorage.removeItem("gemini_image_model");
+  localStorage.removeItem("gemini_vis_list");
+  localStorage.removeItem("gemini_img_list");
   loadSettings();
 };
 $("toggleKey").onclick = () => {
@@ -219,45 +237,72 @@ $("toggleKey").onclick = () => {
 };
 $("delKey").onclick = () => {
   localStorage.removeItem("gemini_api_key");
-  localStorage.removeItem("gemini_vision_model");
-  localStorage.removeItem("gemini_image_model");
+  localStorage.removeItem("gemini_vis_list");
+  localStorage.removeItem("gemini_img_list");
   loadSettings();
 };
 
-async function detectModels(key) {
-  const cachedVis = localStorage.getItem("gemini_vision_model");
-  const cachedImg = localStorage.getItem("gemini_image_model");
-  if (cachedVis && cachedImg) return { vis: cachedVis, img: cachedImg };
-
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`);
-  if (!res.ok) {
-    const errTxt = await res.text();
-    throw new Error(`Chave rejeitada (${res.status}): ${errTxt.slice(0, 120)}`);
+async function getCandidateModels(key) {
+  const cachedVis = JSON.parse(localStorage.getItem("gemini_vis_list") || "null");
+  const cachedImg = JSON.parse(localStorage.getItem("gemini_img_list") || "null");
+  if (cachedVis && cachedVis.length && cachedImg && cachedImg.length) {
+    return { visList: cachedVis, imgList: cachedImg };
   }
-  const data = await res.json();
-  const models = (data.models || []).filter(m => (m.supportedGenerationMethods || []).includes("generateContent")).map(m => m.name.replace("models/", ""));
 
-  const visCandidates = ["gemini-2.5-flash", "gemini-3.5-flash-lite", "gemini-4-hydrogen", "gemini-2.0-flash", "gemini-1.5-flash"];
-  const vis = visCandidates.find(c => models.includes(c)) || models.find(m => m.includes("flash") && !m.includes("image") && !m.includes("tts") && !m.includes("live")) || models[0];
+  let available = [];
+  try {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`);
+    if (!res.ok) {
+      const errTxt = await res.text();
+      throw new Error(`Chave rejeitada (${res.status}): ${errTxt.slice(0, 120)}`);
+    }
+    const data = await res.json();
+    available = (data.models || [])
+      .filter(m => (m.supportedGenerationMethods || []).includes("generateContent"))
+      .map(m => m.name.replace("models/", ""))
+      .filter(m => m !== "gemini-2.5-flash" && m !== "gemini-2.5-pro" && m !== "gemini-2.0-flash");
+  } catch (e) {
+    if (e.message.startsWith("Chave rejeitada")) throw e;
+  }
 
-  const imgCandidates = ["gemini-2.5-flash-image", "gemini-nano-banana-3", "gemini-3.1-flash-lite-image", "gemini-3-pro-image", "gemini-2.0-flash-exp-image-generation"];
-  const img = imgCandidates.find(c => models.includes(c)) || models.find(m => m.includes("image") || m.includes("banana")) || vis;
+  const visList = [
+    ...VIS_PRIORITY.filter(m => !available.length || available.includes(m)),
+    ...available.filter(m => (m.includes("flash") || m.includes("hydrogen")) && !m.includes("image") && !m.includes("tts") && !m.includes("live") && !m.includes("audio"))
+  ];
+  const uniqueVis = [...new Set(visList.length ? visList : VIS_PRIORITY)];
 
-  if (vis) localStorage.setItem("gemini_vision_model", vis);
-  if (img) localStorage.setItem("gemini_image_model", img);
-  return { vis, img, total: models.length };
+  const imgList = [
+    ...IMG_PRIORITY.filter(m => !available.length || available.includes(m)),
+    ...available.filter(m => m.includes("image") || m.includes("banana"))
+  ];
+  const uniqueImg = [...new Set(imgList.length ? imgList : IMG_PRIORITY)];
+
+  localStorage.setItem("gemini_vis_list", JSON.stringify(uniqueVis));
+  localStorage.setItem("gemini_img_list", JSON.stringify(uniqueImg));
+  return { visList: uniqueVis, imgList: uniqueImg };
 }
 
 $("testKey").onclick = async () => {
   const key = $("apiKey").value.trim();
   if (!key) { $("keyStatus").textContent = "⚠️ Cole a chave primeiro."; return; }
   localStorage.setItem("gemini_api_key", key);
-  localStorage.removeItem("gemini_vision_model");
-  localStorage.removeItem("gemini_image_model");
-  $("keyStatus").textContent = "⏳ Verificando chave e modelos disponíveis...";
+  localStorage.removeItem("gemini_vis_list");
+  localStorage.removeItem("gemini_img_list");
+  $("keyStatus").textContent = "⏳ Testando conexão com modelos atuais...";
   try {
-    const m = await detectModels(key);
-    $("keyStatus").textContent = `✅ Chave ativa! (${m.total} modelos). Visão: ${m.vis} | Imagem: ${m.img}`;
+    const { visList, imgList } = await getCandidateModels(key);
+    let workingVis = null;
+    for (const model of visList) {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contents: [{ parts: [{ text: "ok" }] }] })
+      });
+      if (r.ok) { workingVis = model; break; }
+    }
+    if (!workingVis) throw new Error("Nenhum modelo de texto/visão respondeu. Verifique se a chave foi gerada no Google AI Studio.");
+    localStorage.setItem("gemini_vis_list", JSON.stringify([workingVis, ...visList.filter(x => x !== workingVis)]));
+    $("keyStatus").textContent = `✅ Chave ativa! Visão: ${workingVis} | Imagem: ${imgList[0]}`;
   } catch (err) {
     $("keyStatus").textContent = "❌ " + err.message;
   }
@@ -303,7 +348,7 @@ async function analisarImagemComIA(dataUrl) {
     return mocks[mockIdx++ % mocks.length];
   }
 
-  const { vis } = await detectModels(key);
+  const { visList } = await getCandidateModels(key);
   const base64 = dataUrl.split(",")[1];
   const prompt = `Você é um especialista em moda masculina e streetwear. Analise a peça de roupa ou calçado principal desta foto (se for um print de loja ou foto com modelo, foque na peça em destaque) e retorne APENAS um JSON válido.
 
@@ -360,23 +405,32 @@ Formato JSON de saída:
   "estilo": ["..."]
 }`;
 
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${vis}:generateContent?key=${encodeURIComponent(key)}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      contents: [{ parts: [{ text: prompt }, { inlineData: { mimeType: "image/jpeg", data: base64 } }] }],
-      generationConfig: { responseMimeType: "application/json", temperature: 0.1 }
-    })
-  });
-  if (!res.ok) {
-    const errTxt = await res.text();
-    throw new Error(`Erro API (${res.status}) em ${vis}: ${errTxt.slice(0, 120)}`);
+  let lastErr = "Nenhum modelo disponível.";
+  for (const model of visList) {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }, { inlineData: { mimeType: "image/jpeg", data: base64 } }] }],
+        generationConfig: { responseMimeType: "application/json", temperature: 0.1 }
+      })
+    });
+    if (res.status === 404) {
+      lastErr = `${model} indisponível (404)`;
+      continue;
+    }
+    if (!res.ok) {
+      const errTxt = await res.text();
+      throw new Error(`Erro API (${res.status}) em ${model}: ${errTxt.slice(0, 120)}`);
+    }
+    const json = await res.json();
+    const txt = json.candidates[0].content.parts[0].text;
+    const parsed = JSON.parse(txt);
+    parsed._source = `✨ IA (${model})`;
+    localStorage.setItem("gemini_vis_list", JSON.stringify([model, ...visList.filter(x => x !== model)]));
+    return parsed;
   }
-  const json = await res.json();
-  const txt = json.candidates[0].content.parts[0].text;
-  const parsed = JSON.parse(txt);
-  parsed._source = `✨ IA (${vis})`;
-  return parsed;
+  throw new Error(lastErr);
 }
 
 function openModal(item, isNew = true) {
@@ -548,38 +602,48 @@ window.vestirEmMim = async idx => {
   resBox.innerHTML = "";
 
   try {
-    const { img } = await detectModels(key);
+    const { imgList } = await getCandidateModels(key);
     const prompt = `Vista a pessoa da primeira foto usando exatamente as três peças das imagens seguintes, mantendo perfeitamente o rosto, o corpo, a pose e o fundo originais da pessoa:
 1. Parte de cima (imagem 2): ${c.top.nome}, modelagem ${c.top.modelagem}, acabamento ${c.top.acabamento}.
 2. Parte de baixo (imagem 3): ${c.bot.nome}, modelagem ${c.bot.modelagem}.
 3. Calçado (imagem 4): ${c.shoe.nome}.
 Respeite o caimento realista do tecido (especialmente se for oversized), as estampas e a iluminação natural.`;
 
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${img}:generateContent?key=${encodeURIComponent(key)}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{
-          parts: [
-            { text: prompt },
-            { inlineData: { mimeType: "image/jpeg", data: BASE_IMG.split(",")[1] } },
-            { inlineData: { mimeType: "image/jpeg", data: c.top.imagem_url.split(",")[1] } },
-            { inlineData: { mimeType: "image/jpeg", data: c.bot.imagem_url.split(",")[1] } },
-            { inlineData: { mimeType: "image/jpeg", data: c.shoe.imagem_url.split(",")[1] } }
-          ]
-        }]
-      })
-    });
-    if (!res.ok) {
-      const errTxt = await res.text();
-      throw new Error(`Erro imagem (${res.status}) em ${img}: ${errTxt.slice(0, 120)}`);
+    let lastErr = "Nenhum modelo de imagem disponível.";
+    for (const model of imgList) {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{
+            parts: [
+              { text: prompt },
+              { inlineData: { mimeType: "image/jpeg", data: BASE_IMG.split(",")[1] } },
+              { inlineData: { mimeType: "image/jpeg", data: c.top.imagem_url.split(",")[1] } },
+              { inlineData: { mimeType: "image/jpeg", data: c.bot.imagem_url.split(",")[1] } },
+              { inlineData: { mimeType: "image/jpeg", data: c.shoe.imagem_url.split(",")[1] } }
+            ]
+          }]
+        })
+      });
+      if (res.status === 404) {
+        lastErr = `${model} indisponível (404)`;
+        continue;
+      }
+      if (!res.ok) {
+        const errTxt = await res.text();
+        throw new Error(`Erro imagem (${res.status}) em ${model}: ${errTxt.slice(0, 120)}`);
+      }
+      const data = await res.json();
+      const part = data.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
+      if (!part) throw new Error(`O modelo ${model} não retornou imagem (pode exigir faturamento ativo no Google AI Studio).`);
+      const outUrl = `data:${part.inlineData.mimeType};base64,${part.inlineData.data}`;
+      c.tryon_url = outUrl;
+      localStorage.setItem("gemini_img_list", JSON.stringify([model, ...imgList.filter(x => x !== model)]));
+      resBox.innerHTML = `<img src="${outUrl}" class="tryon-img"><div class="row" style="margin-top:8px"><a href="${outUrl}" download="meu-look.jpg"><button>⬇ Baixar foto</button></a></div>`;
+      return;
     }
-    const data = await res.json();
-    const part = data.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
-    if (!part) throw new Error("Este modelo não retornou imagem (pode exigir plano pago na API para geração de imagem).");
-    const outUrl = `data:${part.inlineData.mimeType};base64,${part.inlineData.data}`;
-    c.tryon_url = outUrl;
-    resBox.innerHTML = `<img src="${outUrl}" class="tryon-img"><div class="row" style="margin-top:8px"><a href="${outUrl}" download="meu-look.jpg"><button>⬇ Baixar foto</button></a></div>`;
+    throw new Error(lastErr);
   } catch (err) {
     resBox.innerHTML = `<p class="mut">❌ ${err.message}</p>`;
   } finally {
