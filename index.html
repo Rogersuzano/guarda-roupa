@@ -4,235 +4,244 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#0f172a">
-<title>Guarda-Roupa v20</title>
-<link rel="manifest" href="./manifest.json">
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<title>Guarda-roupa Inteligente v21</title>
+<script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.getRegistrations().then(function(regs) {
+    for (let reg of regs) reg.unregister();
+  });
+}
+if ('caches' in window) {
+  caches.keys().then(function(names) {
+    for (let name of names) caches.delete(name);
+  });
+}
+</script>
 <style>
-:root{--bg:#0f172a;--card:#1e293b;--card2:#334155;--txt:#f8fafc;--mut:#94a3b8;--pri:#38bdf8;--acc:#10b981;--warn:#f59e0b;--err:#ef4444}
 *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
-body{background:var(--bg);color:var(--txt);padding-bottom:75px;font-size:14px}
-header{background:var(--card);padding:12px 16px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:20;border-bottom:1px solid #334155}
-header h1{font-size:17px;display:flex;align-items:center;gap:6px}
-.badge{background:#0284c7;color:#fff;font-size:11px;padding:2px 6px;border-radius:6px;font-weight:700}
-.cloud-st{font-size:12px;background:var(--card2);padding:4px 8px;border-radius:12px}
-.err-bar{background:var(--err);color:#fff;padding:8px 12px;font-size:12px;display:none}
-.sec{display:none;padding:14px;max-width:600px;margin:0 auto}
-.sec.on{display:block}
-nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);display:flex;border-top:1px solid #334155;z-index:30}
-nav button{flex:1;background:none;border:none;color:var(--mut);padding:10px 4px;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer}
-nav button.on{color:var(--pri);font-weight:700}
-.btn{background:var(--pri);color:#0f172a;border:none;padding:10px 14px;border-radius:8px;font-weight:700;cursor:pointer;font-size:13px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
-.btn:disabled{opacity:.5}
-.btn-sec{background:var(--card2);color:var(--txt)}
-.btn-acc{background:var(--acc);color:#0f172a}
-.btn-err{background:var(--err);color:#fff}
-.btn-sm{padding:6px 10px;font-size:12px}
-.card{background:var(--card);border-radius:12px;padding:12px;margin-bottom:12px;border:1px solid #334155}
+body{background:#0f172a;color:#f8fafc;padding-bottom:84px;min-height:100vh}
+header{background:#1e293b;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #334155;position:sticky;top:0;z-index:20}
+.title{font-size:16px;font-weight:700;display:flex;align-items:center;gap:6px}
+.badge{font-size:11px;background:#334155;color:#38bdf8;padding:2px 7px;border-radius:99px}
+.sync{font-size:12px;padding:4px 10px;border-radius:99px;background:#334155;color:#cbd5e1}
+.sync.ok{background:#064e3b;color:#34d399}
+nav{position:fixed;bottom:0;left:0;right:0;background:#1e293b;border-top:1px solid #334155;display:flex;z-index:30}
+nav button{flex:1;background:none;border:none;color:#94a3b8;padding:10px 4px;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer}
+nav button.active{color:#38bdf8;font-weight:600}
+nav button span{font-size:18px}
+.page{display:none;padding:14px;max-width:640px;margin:0 auto}
+.page.active{display:block}
+.card{background:#1e293b;border:1px solid #334155;border-radius:14px;padding:14px;margin-bottom:12px}
+.btn{background:#0284c7;color:#fff;border:none;border-radius:10px;padding:10px 14px;font-size:13px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.sec{background:#334155;color:#f8fafc}
+.btn.ok{background:#059669}
+.btn.warn{background:#d97706}
+.btn.del{background:#dc2626;padding:6px 10px;font-size:12px}
+.btn.sm{padding:6px 10px;font-size:12px}
+.btn.full{width:100%}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
-.chip{background:var(--card2);color:var(--txt);border:1px solid #475569;padding:6px 10px;border-radius:16px;font-size:12px;cursor:pointer}
-.chip.on{background:var(--pri);color:#0f172a;border-color:var(--pri);font-weight:700}
-input,select{background:var(--bg);color:var(--txt);border:1px solid #475569;padding:9px 10px;border-radius:8px;font-size:13px;width:100%}
-label{font-size:12px;color:var(--mut);display:block;margin:8px 0 4px}
+.chip{background:#0f172a;border:1px solid #334155;color:#cbd5e1;padding:6px 11px;border-radius:99px;font-size:12px;cursor:pointer}
+.chip.on{background:#0284c7;border-color:#38bdf8;color:#fff;font-weight:600}
+input,select{width:100%;background:#0f172a;border:1px solid #334155;color:#f8fafc;padding:10px;border-radius:10px;font-size:13px;margin-top:4px;margin-bottom:10px}
+label{font-size:12px;color:#94a3b8;font-weight:600}
 .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:10px}
-.item-card{background:var(--card);border-radius:10px;overflow:hidden;border:1px solid #334155;position:relative}
-.item-card img{width:100%;height:140px;object-fit:cover;background:#020617;display:block}
-.item-info{padding:8px}
-.item-title{font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.item-sub{font-size:11px;color:var(--mut);margin-top:2px}
-.vers-tag{position:absolute;top:6px;left:6px;background:rgba(15,23,42,.85);color:var(--acc);font-size:10px;padding:2px 6px;border-radius:6px;font-weight:700}
-.del-btn{position:absolute;top:6px;right:6px;background:rgba(239,68,68,.9);color:#fff;border:none;width:24px;height:24px;border-radius:50%;font-size:12px;cursor:pointer}
-.look-base{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
-.look-base img{width:100%;height:150px;object-fit:cover;border-radius:8px;background:#020617}
-.opt-strip{display:flex;gap:8px;overflow-x:auto;padding:6px 0}
-.opt-thumb{width:54px;height:54px;border-radius:8px;object-fit:cover;border:2px solid transparent;cursor:pointer;flex-shrink:0;background:#020617}
-.opt-thumb.on{border-color:var(--pri)}
-.top-badge{background:var(--warn);color:#0f172a;font-size:11px;font-weight:800;padding:2px 7px;border-radius:6px}
-.proved-img{width:100%;max-height:340px;object-fit:contain;border-radius:8px;margin-top:8px;background:#020617}
-.modal{position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:50;display:none;align-items:center;justify-content:center;padding:16px}
-.modal.on{display:flex}
-.modal-box{background:var(--card);border-radius:12px;padding:16px;width:100%;max-width:420px;max-height:90vh;overflow-y:auto}
+.item{background:#0f172a;border:1px solid #334155;border-radius:12px;overflow:hidden;position:relative}
+.item img{width:100%;height:140px;object-fit:cover;background:#1e293b;display:block}
+.item-body{padding:8px}
+.item-title{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item-sub{font-size:11px;color:#94a3b8;margin-top:2px}
+.vers{position:absolute;top:6px;left:6px;background:rgba(15,23,42,.85);color:#38bdf8;font-size:10px;padding:2px 6px;border-radius:6px;font-weight:600}
+.look-imgs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0}
+.look-slot{background:#0f172a;border:1px solid #334155;border-radius:10px;padding:4px;text-align:center}
+.look-slot img{width:100%;height:92px;object-fit:cover;border-radius:6px}
+.look-slot span{display:block;font-size:10px;color:#cbd5e1;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.alt-strip{display:flex;gap:6px;overflow-x:auto;padding:6px 0;margin-top:4px}
+.alt-thumb{width:44px;height:44px;border-radius:8px;border:2px solid #334155;object-fit:cover;cursor:pointer;flex-shrink:0}
+.alt-thumb.sel{border-color:#38bdf8;transform:scale(1.05)}
+.top-badge{background:#f59e0b;color:#0f172a;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:50;padding:16px;overflow-y:auto;align-items:center;justify-content:center}
+.modal.open{display:flex}
+.modal-box{background:#1e293b;border:1px solid #334155;border-radius:16px;padding:16px;width:100%;max-width:440px}
+.err-bar{background:#7f1d1d;color:#fecaca;padding:8px 12px;font-size:12px;display:none}
+.preview-img{width:100%;max-height:220px;object-fit:contain;border-radius:10px;background:#0f172a;margin-bottom:10px}
 </style>
 </head>
 <body>
-
+<div id="errBar" class="err-bar"></div>
 <header>
-  <h1>👕 Guarda-Roupa <span class="badge">v20</span></h1>
-  <div class="cloud-st" id="cloudSt">💾 Local</div>
+  <div class="title">👕 Guarda-roupa <span class="badge">v21</span></div>
+  <div id="syncStatus" class="sync">💾 Local</div>
 </header>
-<div class="err-bar" id="errBar"></div>
 
-<!-- ABA PECAS -->
-<section id="secPecas" class="sec on">
-  <div class="row" style="justify-content:space-between">
-    <label class="btn" style="margin:0;cursor:pointer">
-      📸 + Peça (IA)
-      <input type="file" id="inpFoto" accept="image/*" style="display:none">
-    </label>
-    <button class="btn btn-sec" id="btnManual">+ Manual</button>
-  </div>
-  <div class="chips" id="catFilters">
-    <button class="chip on" data-cat="all">Todas</button>
-    <button class="chip" data-cat="cima">Cima</button>
-    <button class="chip" data-cat="baixo">Baixo</button>
-    <button class="chip" data-cat="calcado">Calçados</button>
-    <button class="chip" data-cat="terceira">3ª Peça</button>
-    <button class="chip" data-cat="acessorio">Acessórios</button>
-  </div>
-  <div class="grid" id="gridPecas"></div>
-</section>
-
-<!-- ABA LOOKS -->
-<section id="secLooks" class="sec">
-  <div class="card">
-    <div class="row">
-      <div style="flex:1">
-        <label style="margin-top:0">Período</label>
-        <div class="chips" id="fltPeriodo" style="margin:0">
-          <button class="chip on" data-v="dia">☀️ Dia</button>
-          <button class="chip" data-v="noite">🌙 Noite</button>
+<main>
+  <!-- ABA PECAS -->
+  <section id="pg-pecas" class="page active">
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <div>
+          <div style="font-weight:700;font-size:15px">Meu Armário (<span id="countPecas">0</span>)</div>
+          <div style="font-size:12px;color:#94a3b8">Cadastre por foto com IA ou manual</div>
+        </div>
+        <div class="row">
+          <button class="btn" onclick="abrirCadastro(true)">📸 Foto + IA</button>
+          <button class="btn sec" onclick="abrirCadastro(false)">+ Manual</button>
         </div>
       </div>
-      <div style="flex:1">
-        <label style="margin-top:0">Clima / Ocasião</label>
-        <div class="chips" id="fltClima" style="margin:0">
-          <button class="chip on" data-v="calor">🔥 Calor</button>
-          <button class="chip" data-v="praia">🏖️ Praia</button>
-          <button class="chip" data-v="frio">❄️ Frio</button>
-        </div>
+      <div class="chips" id="filtrosPecas">
+        <button class="chip on" data-cat="todas" onclick="filtrarPecas('todas',this)">Todas</button>
+        <button class="chip" data-cat="cima" onclick="filtrarPecas('cima',this)">Cima</button>
+        <button class="chip" data-cat="baixo" onclick="filtrarPecas('baixo',this)">Baixo</button>
+        <button class="chip" data-cat="calcado" onclick="filtrarPecas('calcado',this)">Calçados</button>
+        <button class="chip" data-cat="terceira" onclick="filtrarPecas('terceira',this)">3ª Peça</button>
+        <button class="chip" data-cat="acessorio" onclick="filtrarPecas('acessorio',this)">Acessórios</button>
       </div>
     </div>
-    <label>🔒 Peça obrigatória</label>
-    <select id="selLock"><option value="">Todas as peças</option></select>
-    <button class="btn" id="btnGenLooks" style="width:100%;margin-top:10px">✨ Gerar Combinações (Top 5)</button>
-  </div>
-  <div id="listLooks"></div>
-  <button class="btn btn-sec" id="btnMoreLooks" style="width:100%;display:none">➕ Mostrar mais</button>
-</section>
+    <div id="gridPecas" class="grid"></div>
+  </section>
 
-<!-- ABA MALA -->
-<section id="secMala" class="sec">
-  <div class="card">
-    <h3 style="font-size:15px;margin-bottom:6px">🎒 Planejador de Mala</h3>
-    <label>Quantos dias de viagem?</label>
-    <input type="number" id="malaDias" value="3" min="1" max="30">
-    <label>Destino (pode marcar mais de um)</label>
-    <div class="chips" id="malaDestinos">
-      <button type="button" class="chip on" data-v="praia">🏖️ Praia / Litoral</button>
-      <button type="button" class="chip" data-v="cidade">🏙️ Cidade (Calor)</button>
-      <button type="button" class="chip" data-v="frio">❄️ Frio / Serra</button>
-      <button type="button" class="chip on" data-v="misto">✨ Misto / Noite</button>
+  <!-- ABA LOOKS -->
+  <section id="pg-looks" class="page">
+    <div class="card">
+      <div style="font-weight:700;font-size:15px;margin-bottom:8px">Gerador de Combinações</div>
+      <label>Período</label>
+      <div class="chips" id="fPeriodo">
+        <button class="chip on" data-v="dia" onclick="setChip('fPeriodo','dia',this)">☀️ Dia</button>
+        <button class="chip" data-v="noite" onclick="setChip('fPeriodo','noite',this)">🌙 Noite</button>
+      </div>
+      <label>Clima / Ocasião</label>
+      <div class="chips" id="fClima">
+        <button class="chip on" data-v="calor" onclick="setChip('fClima','calor',this)">🔥 Calor</button>
+        <button class="chip" data-v="praia" onclick="setChip('fClima','praia',this)">🏖️ Praia</button>
+        <button class="chip" data-v="frio" onclick="setChip('fClima','frio',this)">❄️ Frio</button>
+      </div>
+      <label>🔒 Peça obrigatória</label>
+      <select id="selObrigatoria"></select>
+      <button class="btn full" onclick="gerarLooks()">✨ Gerar Looks</button>
     </div>
-    <button class="btn btn-acc" id="btnGenMala" style="width:100%;margin-top:10px">🧳 Montar Mala Enxuta</button>
-  </div>
-  <div id="resMala"></div>
-</section>
+    <div id="listaLooks"></div>
+    <button id="btnMaisLooks" class="btn sec full" style="display:none;margin-bottom:14px" onclick="mostrarMaisLooks()">➕ Mostrar mais</button>
+  </section>
 
-<!-- ABA COMPRAR -->
-<section id="secComprar" class="sec">
-  <div class="card">
-    <h3 style="font-size:15px;margin-bottom:4px">🛍️ Simulador de Compra</h3>
-    <p style="font-size:12px;color:var(--mut);margin-bottom:10px">Suba o print de uma peça antes de comprar para ver quantos looks ela destrava no seu armário.</p>
-    <label class="btn" style="width:100%;cursor:pointer">
-      📸 Analisar Print de Loja
-      <input type="file" id="inpCompra" accept="image/*" style="display:none">
-    </label>
-  </div>
-  <div id="resCompra"></div>
-</section>
-
-<!-- ABA PERFIL -->
-<section id="secPerfil" class="sec">
-  <div class="card">
-    <h3 style="font-size:15px;margin-bottom:8px">☁️ Nuvem (Firebase)</h3>
-    <p id="userEmail" style="font-size:12px;color:var(--mut);margin-bottom:8px">Não conectado (salvando apenas neste aparelho)</p>
-    <div class="row">
-      <button class="btn" id="btnLogin">Entrar com Google</button>
-      <button class="btn btn-sec" id="btnLogout" style="display:none">Sair</button>
-      <button class="btn btn-sec" id="btnSyncUp" style="display:none">⬆️ Subir locais</button>
+  <!-- ABA MALA -->
+  <section id="pg-mala" class="page">
+    <div class="card">
+      <div style="font-weight:700;font-size:15px;margin-bottom:6px">🎒 Planejador de Mala</div>
+      <div style="font-size:12px;color:#94a3b8;margin-bottom:10px">Selecione um ou mais perfis de destino</div>
+      <label>Dias de viagem</label>
+      <input type="number" id="malaDias" value="4" min="1" max="30">
+      <label>Destinos (múltipla escolha)</label>
+      <div class="chips" id="malaDestinos">
+        <button type="button" class="chip on" data-v="praia" onclick="this.classList.toggle('on')">🏖️ Praia / Litoral</button>
+        <button type="button" class="chip" data-v="cidade" onclick="this.classList.toggle('on')">🏙️ Cidade (Calor)</button>
+        <button type="button" class="chip" data-v="frio" onclick="this.classList.toggle('on')">❄️ Frio / Serra</button>
+        <button type="button" class="chip on" data-v="misto" onclick="this.classList.toggle('on')">✨ Misto / Noite</button>
+      </div>
+      <button class="btn full" onclick="gerarMala()">🧳 Montar Lista da Mala</button>
     </div>
-  </div>
-  <div class="card">
-    <h3 style="font-size:15px;margin-bottom:8px">🧍 Foto Base (Corpo Inteiro)</h3>
-    <img id="imgBasePreview" style="width:120px;height:160px;object-fit:cover;border-radius:8px;display:none;margin-bottom:8px;background:#020617">
-    <label class="btn btn-sec" style="cursor:pointer">
-      📷 Escolher Foto Base
-      <input type="file" id="inpBase" accept="image/*" style="display:none">
-    </label>
-  </div>
-  <div class="card">
-    <h3 style="font-size:15px;margin-bottom:8px">🔑 Gemini API Key</h3>
-    <input type="password" id="inpApiKey" placeholder="Cole sua API Key (AIza...)">
-    <div class="row" style="margin-top:8px">
-      <button class="btn" id="btnSaveKey">Salvar Chave</button>
-      <button class="btn btn-sec" id="btnTestKey">Testar Chave</button>
-    </div>
-    <p id="keyStatus" style="font-size:12px;color:var(--mut);margin-top:6px"></p>
-  </div>
-</section>
+    <div id="resMala"></div>
+  </section>
 
-<!-- MODAL CADASTRO / EDICAO -->
-<div class="modal" id="modalItem">
+  <!-- ABA COMPRAR -->
+  <section id="pg-comprar" class="page">
+    <div class="card">
+      <div style="font-weight:700;font-size:15px;margin-bottom:6px">🛍️ Vale a pena comprar?</div>
+      <div style="font-size:12px;color:#94a3b8;margin-bottom:10px">Suba o print de uma peça antes de comprar para ver quantos looks ela destrava com seu armário</div>
+      <input type="file" id="fileCompra" accept="image/*" onchange="analisarCompra(event)">
+      <div id="statusCompra" style="font-size:12px;color:#38bdf8;margin-top:6px"></div>
+    </div>
+    <div id="resCompra"></div>
+  </section>
+
+  <!-- ABA PERFIL -->
+  <section id="pg-perfil" class="page">
+    <div class="card">
+      <div style="font-weight:700;font-size:15px;margin-bottom:8px">☁️ Sincronização Google / Firebase</div>
+      <div id="userInfo" style="font-size:13px;color:#cbd5e1;margin-bottom:10px">Não conectado</div>
+      <div class="row">
+        <button id="btnLogin" class="btn" onclick="loginGoogle()">Entrar com Google</button>
+        <button id="btnLogout" class="btn sec" style="display:none" onclick="logoutGoogle()">Sair</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="font-weight:700;font-size:15px;margin-bottom:8px">🔑 Chave Gemini API</div>
+      <label>Sua API Key (salva neste aparelho)</label>
+      <input type="password" id="inpApiKey" placeholder="AIzaSy...">
+      <div class="row">
+        <button class="btn" onclick="salvarApiKey()">Salvar Chave</button>
+        <button class="btn sec" onclick="testarApiKey()">Testar Chave</button>
+      </div>
+      <div id="apiStatus" style="font-size:12px;margin-top:8px;color:#94a3b8"></div>
+    </div>
+
+    <div class="card">
+      <div style="font-weight:700;font-size:15px;margin-bottom:8px">🧍 Foto Base de Corpo Inteiro</div>
+      <div style="font-size:12px;color:#94a3b8;margin-bottom:8px">Usada para enviar junto com os looks ao Gemini</div>
+      <img id="imgBasePreview" class="preview-img" style="display:none">
+      <input type="file" accept="image/*" onchange="salvarFotoBase(event)">
+    </div>
+  </section>
+</main>
+
+<nav>
+  <button class="active" onclick="irAba('pecas',this)"><span>👕</span>Peças</button>
+  <button onclick="irAba('looks',this)"><span>✨</span>Looks</button>
+  <button onclick="irAba('mala',this)"><span>🎒</span>Mala</button>
+  <button onclick="irAba('comprar',this)"><span>🛍️</span>Comprar?</button>
+  <button onclick="irAba('perfil',this)"><span>👤</span>Perfil</button>
+</nav>
+
+<!-- MODAL CADASTRO -->
+<div id="modalPeca" class="modal">
   <div class="modal-box">
-    <h3 style="font-size:15px;margin-bottom:8px" id="modalTitle">Confirmar Peça</h3>
-    <img id="mImg" style="width:100%;height:160px;object-fit:contain;background:#020617;border-radius:8px">
+    <div style="font-weight:700;font-size:15px;margin-bottom:10px">Cadastrar Peça</div>
+    <input type="file" id="inpFotoPeca" accept="image/*" onchange="processarFotoPeca(event)">
+    <div id="iaLoading" style="font-size:12px;color:#38bdf8;margin-bottom:8px;display:none">⏳ Analisando peça com IA...</div>
+    <img id="prevFotoPeca" class="preview-img" style="display:none">
     <label>Nome da peça</label>
-    <input type="text" id="mNome" placeholder="Ex: Camiseta Oversized Verde">
+    <input type="text" id="pNome" placeholder="Ex: Camiseta Oversized Preta">
     <label>Categoria</label>
-    <select id="mCat">
+    <select id="pCat" onchange="atualizarSubtipos()">
       <option value="cima">Parte de cima</option>
       <option value="baixo">Parte de baixo</option>
       <option value="calcado">Calçado</option>
       <option value="terceira">3ª Peça (Jaqueta/Moletom)</option>
       <option value="acessorio">Acessório</option>
     </select>
-    <label>Subtipo</label>
-    <select id="mSub">
-      <option value="camiseta">Camiseta / Oversized</option>
-      <option value="camisa">Camisa / Polo</option>
-      <option value="calca">Calça (Cargo/Jeans/Sarja)</option>
-      <option value="bermuda">Bermuda Casual</option>
-      <option value="bermuda_agua">Bermuda de água</option>
-      <option value="tenis">Tênis</option>
-      <option value="chinelo">Chinelo / Sandália</option>
-      <option value="jaqueta">Jaqueta / Moletom</option>
-      <option value="acessorio">Boné / Relógio / Óculos / Bag</option>
-    </select>
+    <label>Tipo específico</label>
+    <select id="pSub"></select>
     <label>Cor principal</label>
-    <input type="text" id="mCor" placeholder="Ex: preto, branco, verde, areia">
+    <select id="pCor">
+      <option value="preto">Preto</option>
+      <option value="branco">Branco / Off-white</option>
+      <option value="cinza">Cinza / Chumbo</option>
+      <option value="bege">Bege / Areia / Marrom</option>
+      <option value="verde">Verde / Oliva</option>
+      <option value="azul">Azul / Jeans</option>
+      <option value="colorido">Outra cor / Estampado</option>
+    </select>
     <label>Estilo</label>
-    <select id="mEst">
-      <option value="casual">Casual / Streetwear</option>
-      <option value="alinhado">Alinhado / Noite</option>
-      <option value="praia">Praia / Lazer</option>
+    <select id="pEstilo">
+      <option value="street">Streetwear / Oversized</option>
+      <option value="casual">Casual</option>
+      <option value="praia">Praia / Leve</option>
       <option value="esportivo">Esportivo / Treino</option>
     </select>
-    <div class="row" style="margin-top:14px;justify-content:flex-end">
-      <button class="btn btn-sec" id="mCancel">Cancelar</button>
-      <button class="btn btn-acc" id="mSave">Salvar Peça</button>
+    <div class="row" style="justify-content:flex-end;margin-top:8px">
+      <button class="btn sec" onclick="fecharModal()">Cancelar</button>
+      <button class="btn ok" onclick="salvarPeca()">Salvar Peça</button>
     </div>
   </div>
 </div>
 
-<input type="file" id="inpAttachProved" accept="image/*" style="display:none">
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-<nav>
-  <button class="on" data-sec="secPecas">👕<span>Peças</span></button>
-  <button data-sec="secLooks">✨<span>Looks</span></button>
-  <button data-sec="secMala">🎒<span>Mala</span></button>
-  <button data-sec="secComprar">🛍️<span>Comprar?</span></button>
-  <button data-sec="secPerfil">👤<span>Perfil</span></button>
-</nav>
-
-<script>
-window.onerror = function(msg, url, line) {
-  var b = document.getElementById("errBar");
-  if (b) { b.style.display = "block"; b.textContent = "Aviso: " + msg + " (L" + line + ")"; }
-};
-
-var firebaseConfig = {
+const firebaseConfig = {
   apiKey: "AIzaSyDAg-djDQH00STZxPI2oXJ9I-AmFyA8tuQ",
   authDomain: "guarda-roupa-e6716.firebaseapp.com",
   projectId: "guarda-roupa-e6716",
@@ -241,751 +250,674 @@ var firebaseConfig = {
   appId: "1:319746855853:web:6de1cd4f278fdcd9a28724"
 };
 
-var db = null, auth = null, currentUser = null;
-var state = { items: [], basePhoto: "", used: {}, proved: {} };
-var currentFilterCat = "all";
-var generatedGroups = [];
-var shownCount = 5;
-var pendingPhoto = "";
-var isSimulatingBuy = false;
-var attachTargetKey = "";
-
-function $(id) { return document.getElementById(id); }
-
-// 1. NAVEGACAO E CHIPS IMEDIATOS
-document.querySelectorAll("nav button").forEach(function(btn) {
-  btn.addEventListener("click", function() {
-    document.querySelectorAll("nav button").forEach(function(b) { b.classList.remove("on"); });
-    document.querySelectorAll(".sec").forEach(function(s) { s.classList.remove("on"); });
-    btn.classList.add("on");
-    var sec = $(btn.dataset.sec);
-    if (sec) sec.classList.add("on");
-    if (btn.dataset.sec === "secLooks") refreshLockSelect();
-  });
-});
-
-document.querySelectorAll("#catFilters .chip").forEach(function(c) {
-  c.addEventListener("click", function() {
-    document.querySelectorAll("#catFilters .chip").forEach(function(x) { x.classList.remove("on"); });
-    c.classList.add("on");
-    currentFilterCat = c.dataset.cat;
-    renderPecas();
-  });
-});
-
-["fltPeriodo", "fltClima"].forEach(function(grpId) {
-  document.querySelectorAll("#" + grpId + " .chip").forEach(function(c) {
-    c.addEventListener("click", function() {
-      document.querySelectorAll("#" + grpId + " .chip").forEach(function(x) { x.classList.remove("on"); });
-      c.classList.add("on");
-    });
-  });
-});
-
-document.querySelectorAll("#malaDestinos .chip").forEach(function(c) {
-  c.addEventListener("click", function() {
-    c.classList.toggle("on");
-  });
-});
-
-// 2. ARMAZENAMENTO LOCAL + NUVEM FIREBASE
-function loadLocal() {
-  try {
-    var raw = localStorage.getItem("gr_state_v20");
-    if (raw) {
-      var parsed = JSON.parse(raw);
-      state.items = parsed.items || [];
-      state.basePhoto = parsed.basePhoto || "";
-      state.used = parsed.used || {};
-      state.proved = parsed.proved || {};
-    }
-  } catch (e) {}
+let app, auth, db, currentUser = null;
+try {
+  app = initializeApp(firebaseConfig);
+  auth = getAuth(app);
+  db = getFirestore(app);
+} catch (e) {
+  mostrarErro("Erro Firebase: " + e.message);
 }
 
-function saveLocal() {
-  try {
-    localStorage.setItem("gr_state_v20", JSON.stringify(state));
-  } catch (e) {}
+let state = {
+  pecas: JSON.parse(localStorage.getItem("gr_pecas") || "[]"),
+  provados: JSON.parse(localStorage.getItem("gr_provados") || "{}"),
+  usados: JSON.parse(localStorage.getItem("gr_usados") || "{}"),
+  fotoBase: localStorage.getItem("gr_base") || "",
+  filtroCat: "todas",
+  periodo: "dia",
+  clima: "calor",
+  grupos: [],
+  limiteLooks: 6,
+  tempImg: ""
+};
+
+const SUBTIPOS = {
+  cima: ["Camiseta Oversized", "Camiseta Básica", "Camisa", "Regata", "Polo"],
+  baixo: ["Calça Cargo", "Calça Jeans", "Calça Sarja/Jogger", "Bermuda Casual", "Bermuda de água"],
+  calcado: ["Tênis Skate/Chunky", "Tênis Casual/Limpo", "Tênis Esportivo", "Chinelo / Sandália"],
+  terceira: ["Jaqueta", "Moletom", "Camisa Aberta"],
+  acessorio: ["Boné / Touca", "Relógio / Pulseira", "Corrente", "Óculos de Sol", "Bag / Mochila"]
+};
+
+function mostrarErro(msg) {
+  const b = document.getElementById("errBar");
+  b.textContent = msg;
+  b.style.display = "block";
 }
 
-function saveCloud() {
-  saveLocal();
-  if (!db || !currentUser) return;
-  db.collection("users").doc(currentUser.uid).set({
-    items: state.items,
-    basePhoto: state.basePhoto,
-    used: state.used,
-    proved: state.proved,
-    updatedAt: Date.now()
-  }, { merge: true }).catch(function(e) {
-    console.warn("Erro sync:", e);
-  });
-}
+window.irAba = function(id, btn) {
+  document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+  document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
+  document.getElementById("pg-" + id).classList.add("active");
+  if (btn) btn.classList.add("active");
+  if (id === "looks") atualizarSelectObrigatoria();
+};
 
-function initFirebase() {
-  try {
-    if (typeof firebase !== "undefined") {
-      firebase.initializeApp(firebaseConfig);
-      auth = firebase.auth();
-      db = firebase.firestore();
-      auth.onAuthStateChanged(function(user) {
-        currentUser = user;
-        if (user) {
-          $("cloudSt").textContent = "☁️ Nuvem";
-          $("userEmail").textContent = "Conectado: " + user.email;
-          $("btnLogin").style.display = "none";
-          $("btnLogout").style.display = "inline-flex";
-          $("btnSyncUp").style.display = "inline-flex";
-          db.collection("users").doc(user.uid).get().then(function(doc) {
-            if (doc.exists) {
-              var d = doc.data();
-              if (d.items && d.items.length) state.items = d.items;
-              if (d.basePhoto) state.basePhoto = d.basePhoto;
-              if (d.used) state.used = d.used;
-              if (d.proved) state.proved = d.proved;
-              saveLocal();
-              renderAll();
-            } else if (state.items.length || state.basePhoto) {
-              saveCloud();
-            }
-          });
-        } else {
-          $("cloudSt").textContent = "💾 Local";
-          $("userEmail").textContent = "Não conectado (salvando apenas neste aparelho)";
-          $("btnLogin").style.display = "inline-flex";
-          $("btnLogout").style.display = "none";
-          $("btnSyncUp").style.display = "none";
-        }
-      });
-    }
-  } catch (e) {
-    console.warn("Firebase init:", e);
-  }
-}
+window.setChip = function(groupId, val, el) {
+  document.querySelectorAll("#" + groupId + " .chip").forEach(c => c.classList.remove("on"));
+  el.classList.add("on");
+  if (groupId === "fPeriodo") state.periodo = val;
+  if (groupId === "fClima") state.clima = val;
+};
 
-$("btnLogin").addEventListener("click", function() {
-  if (!auth) return alert("Firebase indisponível no momento.");
-  var provider = new firebase.auth.GoogleAuthProvider();
-  auth.signInWithPopup(provider).catch(function(e) {
-    alert("Erro login: " + e.message);
-  });
-});
+window.atualizarSubtipos = function() {
+  const cat = document.getElementById("pCat").value;
+  const sel = document.getElementById("pSub");
+  sel.innerHTML = (SUBTIPOS[cat] || []).map(s => `<option value="${s}">${s}</option>`).join("");
+};
 
-$("btnLogout").addEventListener("click", function() {
-  if (auth) auth.signOut();
-});
-
-$("btnSyncUp").addEventListener("click", function() {
-  saveCloud();
-  alert("Dados locais enviados para a nuvem!");
-});
-
-// 3. COMPRESSAO DE IMAGEM
-function compressImage(file, maxW, quality) {
-  return new Promise(function(resolve) {
-    var reader = new FileReader();
-    reader.onload = function(ev) {
-      var img = new Image();
-      img.onload = function() {
-        var scale = Math.min(1, maxW / Math.max(img.width, img.height));
-        var w = Math.round(img.width * scale);
-        var h = Math.round(img.height * scale);
-        var canvas = document.createElement("canvas");
-        canvas.width = w;
-        canvas.height = h;
-        var ctx = canvas.getContext("2d");
-        ctx.drawImage(img, 0, 0, w, h);
-        resolve(canvas.toDataURL("image/jpeg", quality));
+function comprimirImagem(file, maxW = 540, qual = 0.72) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        let w = img.width, h = img.height;
+        if (w > maxW) { h = Math.round(h * (maxW / w)); w = maxW; }
+        canvas.width = w; canvas.height = h;
+        canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL("image/jpeg", qual));
       };
-      img.src = ev.target.result;
+      img.src = e.target.result;
     };
     reader.readAsDataURL(file);
   });
 }
 
-// 4. GEMINI API CLASSIFICACAO
-var GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-4-hydrogen"];
+function salvarLocal() {
+  localStorage.setItem("gr_pecas", JSON.stringify(state.pecas));
+  localStorage.setItem("gr_provados", JSON.stringify(state.provados));
+  localStorage.setItem("gr_usados", JSON.stringify(state.usados));
+  if (state.fotoBase) localStorage.setItem("gr_base", state.fotoBase);
+}
 
-async function callGeminiVision(base64DataUrl, promptText) {
-  var key = localStorage.getItem("gr_gemini_key") || "";
-  if (!key) throw new Error("Chave API não configurada na aba Perfil.");
-  var b64 = base64DataUrl.split(",")[1];
-  var savedModel = localStorage.getItem("gr_gemini_model");
-  var models = savedModel ? [savedModel].concat(GEMINI_MODELS.filter(function(m) { return m !== savedModel; })) : GEMINI_MODELS;
+async function salvarNuvemPeca(p) {
+  if (!currentUser || !db) return;
+  await setDoc(doc(db, "users", currentUser.uid, "pecas", p.id), p);
+}
 
-  for (var i = 0; i < models.length; i++) {
-    var m = models[i];
+async function apagarNuvemPeca(id) {
+  if (!currentUser || !db) return;
+  await deleteDoc(doc(db, "users", currentUser.uid, "pecas", id));
+}
+
+async function salvarNuvemMeta() {
+  if (!currentUser || !db) return;
+  await setDoc(doc(db, "users", currentUser.uid, "meta", "dados"), {
+    provados: state.provados,
+    usados: state.usados,
+    fotoBase: state.fotoBase
+  });
+}
+
+if (auth) {
+  onAuthStateChanged(auth, (user) => {
+    currentUser = user;
+    const st = document.getElementById("syncStatus");
+    const ui = document.getElementById("userInfo");
+    const bIn = document.getElementById("btnLogin");
+    const bOut = document.getElementById("btnLogout");
+    if (user) {
+      st.textContent = "☁️ Nuvem";
+      st.classList.add("ok");
+      ui.textContent = "Conectado como: " + (user.email || user.displayName);
+      bIn.style.display = "none";
+      bOut.style.display = "inline-flex";
+      iniciarListenersNuvem(user.uid);
+    } else {
+      st.textContent = "💾 Local";
+      st.classList.remove("ok");
+      ui.textContent = "Não conectado (salvando apenas no aparelho)";
+      bIn.style.display = "inline-flex";
+      bOut.style.display = "none";
+    }
+  });
+}
+
+function iniciarListenersNuvem(uid) {
+  onSnapshot(collection(db, "users", uid, "pecas"), (snap) => {
+    if (!snap.empty) {
+      state.pecas = snap.docs.map(d => d.data());
+      salvarLocal();
+      renderPecas();
+    } else if (state.pecas.length > 0) {
+      state.pecas.forEach(p => salvarNuvemPeca(p));
+    }
+  });
+  onSnapshot(doc(db, "users", uid, "meta", "dados"), (d) => {
+    if (d.exists()) {
+      const data = d.data();
+      if (data.provados) state.provados = { ...state.provados, ...data.provados };
+      if (data.usados) state.usados = { ...state.usados, ...data.usados };
+      if (data.fotoBase) {
+        state.fotoBase = data.fotoBase;
+        mostrarFotoBase();
+      }
+      salvarLocal();
+    }
+  });
+}
+
+window.loginGoogle = async function() {
+  try {
+    await signInWithPopup(auth, new GoogleAuthProvider());
+  } catch (e) {
+    alert("Erro no login: " + e.message);
+  }
+};
+
+window.logoutGoogle = async function() {
+  await signOut(auth);
+};
+
+window.salvarApiKey = function() {
+  const k = document.getElementById("inpApiKey").value.trim();
+  localStorage.setItem("gr_api", k);
+  document.getElementById("apiStatus").textContent = "✅ Chave salva!";
+};
+
+window.testarApiKey = async function() {
+  const k = localStorage.getItem("gr_api") || document.getElementById("inpApiKey").value.trim();
+  const st = document.getElementById("apiStatus");
+  if (!k) { st.textContent = "⚠️ Cole sua chave primeiro."; return; }
+  st.textContent = "⏳ Testando conexão com Gemini...";
+  try {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${k}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ contents: [{ parts: [{ text: "Responda OK" }] }] })
+    });
+    if (r.ok) st.textContent = "✅ Chave Gemini ativa e funcionando!";
+    else st.textContent = "❌ Erro " + r.status + " ao validar chave.";
+  } catch (e) {
+    st.textContent = "❌ Falha de rede: " + e.message;
+  }
+};
+
+window.salvarFotoBase = async function(ev) {
+  const f = ev.target.files[0];
+  if (!f) return;
+  state.fotoBase = await comprimirImagem(f, 640, 0.78);
+  salvarLocal();
+  mostrarFotoBase();
+  await salvarNuvemMeta();
+};
+
+function mostrarFotoBase() {
+  const img = document.getElementById("imgBasePreview");
+  if (state.fotoBase) {
+    img.src = state.fotoBase;
+    img.style.display = "block";
+  }
+}
+
+window.abrirCadastro = function(comIA) {
+  state.tempImg = "";
+  document.getElementById("pNome").value = "";
+  document.getElementById("prevFotoPeca").style.display = "none";
+  document.getElementById("inpFotoPeca").value = "";
+  atualizarSubtipos();
+  document.getElementById("modalPeca").classList.add("open");
+};
+
+window.fecharModal = function() {
+  document.getElementById("modalPeca").classList.remove("open");
+};
+
+async function classificarComGemini(base64) {
+  const k = localStorage.getItem("gr_api");
+  if (!k) return null;
+  const prompt = 'Classifique esta roupa/acessorio em JSON puro sem markdown: {"nome":"nome curto","cat":"cima|baixo|calcado|terceira|acessorio","sub":"subtipo","cor":"preto|branco|cinza|bege|verde|azul|colorido","estilo":"street|casual|praia|esportivo"}';
+  const modelos = ["gemini-2.5-flash", "gemini-2.0-flash"];
+  for (const m of modelos) {
     try {
-      var res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + m + ":generateContent?key=" + encodeURIComponent(key), {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${k}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           contents: [{
             parts: [
-              { text: promptText },
-              { inlineData: { mimeType: "image/jpeg", data: b64 } }
+              { text: prompt },
+              { inline_data: { mime_type: "image/jpeg", data: base64.split(",")[1] } }
             ]
           }]
         })
       });
-      var data = await res.json();
-      if (res.ok && data.candidates && data.candidates[0]) {
-        localStorage.setItem("gr_gemini_model", m);
-        return data.candidates[0].content.parts[0].text;
-      }
+      if (!res.ok) continue;
+      const data = await res.json();
+      const txt = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+      const match = txt.match(/\{[\s\S]*\}/);
+      if (match) return JSON.parse(match[0]);
     } catch (e) {}
   }
-  throw new Error("Servidores ocupados ou chave inválida. Preencha manualmente.");
+  return null;
 }
 
-$("btnSaveKey").addEventListener("click", function() {
-  var v = $("inpApiKey").value.trim();
-  localStorage.setItem("gr_gemini_key", v);
-  $("keyStatus").textContent = "Chave salva neste navegador.";
-});
-
-$("btnTestKey").addEventListener("click", async function() {
-  var key = $("inpApiKey").value.trim() || localStorage.getItem("gr_gemini_key") || "";
-  if (!key) return ($("keyStatus").textContent = "Cole uma chave primeiro.");
-  localStorage.setItem("gr_gemini_key", key);
-  $("keyStatus").textContent = "Testando modelos...";
-  for (var i = 0; i < GEMINI_MODELS.length; i++) {
-    var m = GEMINI_MODELS[i];
-    try {
-      var res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + m + ":generateContent?key=" + encodeURIComponent(key), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ contents: [{ parts: [{ text: "Responda apenas OK" }] }] })
-      });
-      if (res.ok) {
-        localStorage.setItem("gr_gemini_model", m);
-        $("keyStatus").textContent = "✅ Conectado com sucesso usando: " + m;
-        return;
-      }
-    } catch (e) {}
+window.processarFotoPeca = async function(ev) {
+  const f = ev.target.files[0];
+  if (!f) return;
+  const b64 = await comprimirImagem(f, 520, 0.72);
+  state.tempImg = b64;
+  const prev = document.getElementById("prevFotoPeca");
+  prev.src = b64;
+  prev.style.display = "block";
+  const ld = document.getElementById("iaLoading");
+  ld.style.display = "block";
+  const info = await classificarComGemini(b64);
+  ld.style.display = "none";
+  if (info) {
+    if (info.nome) document.getElementById("pNome").value = info.nome;
+    if (info.cat && SUBTIPOS[info.cat]) {
+      document.getElementById("pCat").value = info.cat;
+      atualizarSubtipos();
+    }
+    if (info.cor) document.getElementById("pCor").value = info.cor;
+    if (info.estilo) document.getElementById("pEstilo").value = info.estilo;
   }
-  $("keyStatus").textContent = "❌ Falha ao conectar. Verifique a chave no Google AI Studio.";
-});
+};
 
-$("inpBase").addEventListener("change", async function(e) {
-  if (!e.target.files[0]) return;
-  var b64 = await compressImage(e.target.files[0], 640, 0.8);
-  state.basePhoto = b64;
-  saveCloud();
-  renderPerfil();
-});
-
-// 5. CADASTRO DE PECAS E SIMULADOR DE COMPRA
-async function processNewClothingFile(file, simulateBuy) {
-  isSimulatingBuy = simulateBuy;
-  pendingPhoto = await compressImage(file, 480, 0.78);
-  $("mImg").src = pendingPhoto;
-  $("modalTitle").textContent = simulateBuy ? "Simular Compra" : "Analisando com IA...";
-  $("mNome").value = "";
-  $("mCor").value = "";
-  $("modalItem").classList.add("on");
-
-  try {
-    var prompt = 'Analise esta roupa/acessorio e responda APENAS um JSON valido sem markdown: {"nome":"nome curto","cat":"cima|baixo|calcado|terceira|acessorio","sub":"camiseta|camisa|calca|bermuda|bermuda_agua|tenis|chinelo|jaqueta|acessorio","cor":"cor principal em minusculo","est":"casual|alinhado|praia|esportivo"}';
-    var raw = await callGeminiVision(pendingPhoto, prompt);
-    var clean = raw.replace(/```json|```/g, "").trim();
-    var obj = JSON.parse(clean);
-    if (obj.nome) $("mNome").value = obj.nome;
-    if (obj.cat) $("mCat").value = obj.cat;
-    if (obj.sub) $("mSub").value = obj.sub;
-    if (obj.cor) $("mCor").value = obj.cor;
-    if (obj.est) $("mEst").value = obj.est;
-    $("modalTitle").textContent = simulateBuy ? "Confirmar Peça para Simular" : "Confirmar Peça (IA)";
-  } catch (err) {
-    $("modalTitle").textContent = "Preencher Manualmente";
-  }
-}
-
-$("inpFoto").addEventListener("change", function(e) {
-  if (e.target.files[0]) processNewClothingFile(e.target.files[0], false);
-  e.target.value = "";
-});
-
-$("inpCompra").addEventListener("change", function(e) {
-  if (e.target.files[0]) processNewClothingFile(e.target.files[0], true);
-  e.target.value = "";
-});
-
-$("btnManual").addEventListener("click", function() {
-  isSimulatingBuy = false;
-  pendingPhoto = "";
-  $("mImg").src = "";
-  $("modalTitle").textContent = "Cadastro Manual";
-  $("mNome").value = "";
-  $("mCor").value = "";
-  $("modalItem").classList.add("on");
-});
-
-$("mCancel").addEventListener("click", function() {
-  $("modalItem").classList.remove("on");
-});
-
-$("mSave").addEventListener("click", function() {
-  var item = {
-    id: "it_" + Date.now(),
-    nome: $("mNome").value.trim() || "Peça sem nome",
-    cat: $("mCat").value,
-    sub: $("mSub").value,
-    cor: $("mCor").value.trim().toLowerCase() || "neutro",
-    est: $("mEst").value,
-    img: pendingPhoto
+window.salvarPeca = async function() {
+  const nome = document.getElementById("pNome").value.trim() || document.getElementById("pSub").value;
+  const p = {
+    id: "p_" + Date.now(),
+    nome,
+    cat: document.getElementById("pCat").value,
+    sub: document.getElementById("pSub").value,
+    cor: document.getElementById("pCor").value,
+    estilo: document.getElementById("pEstilo").value,
+    img: state.tempImg || ""
   };
-  $("modalItem").classList.remove("on");
-  if (isSimulatingBuy) {
-    runBuySimulation(item);
-  } else {
-    state.items.unshift(item);
-    saveCloud();
-    renderAll();
-  }
-});
+  state.pecas.unshift(p);
+  salvarLocal();
+  fecharModal();
+  renderPecas();
+  await salvarNuvemPeca(p);
+};
 
-// 6. MOTOR DE COMPATIBILIDADE E VERSATILIDADE
-function isCompatible(top, bot, shoe) {
-  if (top.est === "esportivo" && bot.est !== "esportivo") return false;
-  if (bot.est === "esportivo" && top.est !== "esportivo") return false;
-  if (bot.sub === "bermuda_agua" && top.sub === "camisa") return false;
-  if (shoe) {
-    if (shoe.sub === "chinelo" && (bot.sub === "calca" || top.sub === "camisa")) return false;
-    if (shoe.est === "esportivo" && bot.est === "alinhado") return false;
+window.removerPeca = async function(id) {
+  if (!confirm("Remover esta peça?")) return;
+  state.pecas = state.pecas.filter(p => p.id !== id);
+  salvarLocal();
+  renderPecas();
+  await apagarNuvemPeca(id);
+};
+
+window.filtrarPecas = function(cat, el) {
+  state.filtroCat = cat;
+  document.querySelectorAll("#filtrosPecas .chip").forEach(c => c.classList.remove("on"));
+  el.classList.add("on");
+  renderPecas();
+};
+
+function calcularVersatilidade(peca) {
+  const cimas = state.pecas.filter(p => p.cat === "cima");
+  const baixos = state.pecas.filter(p => p.cat === "baixo");
+  const calcados = state.pecas.filter(p => p.cat === "calcado");
+  if (!cimas.length || !baixos.length || !calcados.length) return 0;
+  let total = 0;
+  for (const c of cimas) {
+    for (const b of baixos) {
+      if (!compativelBase(c, b)) continue;
+      for (const s of calcados) {
+        if (!compativelCalcado(c, b, s)) continue;
+        if (c.id === peca.id || b.id === peca.id || s.id === peca.id) total++;
+      }
+    }
   }
+  return total;
+}
+
+function compativelBase(c, b) {
+  if ((c.estilo === "esportivo") !== (b.estilo === "esportivo")) return false;
+  if (b.sub === "Bermuda de água" && c.sub === "Camisa") return false;
   return true;
 }
 
-function calcVersatility(item) {
-  var cimas = state.items.filter(function(x) { return x.cat === "cima"; });
-  var baixos = state.items.filter(function(x) { return x.cat === "baixo"; });
-  var calcados = state.items.filter(function(x) { return x.cat === "calcado"; });
-  if (!calcados.length) calcados = [{ sub: "tenis", est: "casual" }];
-  var count = 0;
-  cimas.forEach(function(t) {
-    baixos.forEach(function(b) {
-      calcados.forEach(function(s) {
-        if ((t.id === item.id || b.id === item.id || s.id === item.id) && isCompatible(t, b, s)) {
-          count++;
-        }
-      });
-    });
-  });
-  return count;
+function compativelCalcado(c, b, s) {
+  if (s.sub === "Chinelo / Sandália" && (b.cat === "baixo" && b.sub.startsWith("Calça"))) return false;
+  if (s.sub === "Tênis Esportivo" && b.sub === "Calça Jeans") return false;
+  return true;
 }
 
 function renderPecas() {
-  var grid = $("gridPecas");
-  grid.innerHTML = "";
-  var list = state.items.filter(function(it) {
-    return currentFilterCat === "all" || it.cat === currentFilterCat;
-  });
-  if (!list.length) {
-    grid.innerHTML = '<p style="color:var(--mut);grid-column:1/-1;text-align:center;padding:20px">Nenhuma peça nesta categoria ainda.</p>';
+  document.getElementById("countPecas").textContent = state.pecas.length;
+  const lista = state.filtroCat === "todas" ? state.pecas : state.pecas.filter(p => p.cat === state.filtroCat);
+  const grid = document.getElementById("gridPecas");
+  if (!lista.length) {
+    grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:#94a3b8;padding:24px;font-size:13px">Nenhuma peça nesta categoria.</div>';
     return;
   }
-  list.forEach(function(it) {
-    var vCount = (it.cat === "cima" || it.cat === "baixo" || it.cat === "calcado") ? calcVersatility(it) : 0;
-    var card = document.createElement("div");
-    card.className = "item-card";
-    card.innerHTML =
-      (vCount ? '<span class="vers-tag">🔗 ' + vCount + ' looks</span>' : '') +
-      '<button class="del-btn" data-id="' + it.id + '">✕</button>' +
-      (it.img ? '<img src="' + it.img + '">' : '<div style="height:140px;display:flex;align-items:center;justify-content:center;background:#020617;font-size:32px">👕</div>') +
-      '<div class="item-info"><div class="item-title">' + it.nome + '</div><div class="item-sub">' + it.sub + ' • ' + it.cor + '</div></div>';
-    card.querySelector(".del-btn").addEventListener("click", function() {
-      if (confirm("Remover " + it.nome + "?")) {
-        state.items = state.items.filter(function(x) { return x.id !== it.id; });
-        saveCloud();
-        renderAll();
-      }
-    });
-    grid.appendChild(card);
-  });
+  grid.innerHTML = lista.map(p => {
+    const v = calcularVersatilidade(p);
+    const imgTag = p.img ? `<img src="${p.img}">` : `<div style="height:140px;display:flex;align-items:center;justify-content:center;background:#1e293b;font-size:28px">👕</div>`;
+    return `<div class="item">
+      ${v > 0 ? `<span class="vers">🔗 ${v} looks</span>` : ""}
+      ${imgTag}
+      <div class="item-body">
+        <div class="item-title">${p.nome}</div>
+        <div class="item-sub">${p.sub} • ${p.cor}</div>
+        <div style="margin-top:6px;text-align:right">
+          <button class="btn del" onclick="removerPeca('${p.id}')">Excluir</button>
+        </div>
+      </div>
+    </div>`;
+  }).join("");
 }
 
-function refreshLockSelect() {
-  var sel = $("selLock");
-  var prev = sel.value;
-  sel.innerHTML = '<option value="">Todas as peças (' + state.items.length + ')</option>';
-  state.items.forEach(function(it) {
-    var opt = document.createElement("option");
-    opt.value = it.id;
-    opt.textContent = it.nome + " (" + it.cat + ")";
-    sel.appendChild(opt);
-  });
-  sel.value = prev;
+function atualizarSelectObrigatoria() {
+  const sel = document.getElementById("selObrigatoria");
+  const atual = sel.value;
+  sel.innerHTML = '<option value="">Qualquer peça (Todas)</option>' +
+    state.pecas.map(p => `<option value="${p.id}">${p.nome} (${p.sub})</option>`).join("");
+  if (atual) sel.value = atual;
 }
 
-// 7. GERADOR AGRUPADO + RANQUEAMENTO TOP 5
-function scoreGroup(top, bot, shoes, periodo, clima) {
-  var s = 10;
-  var lightColors = ["branco", "off-white", "areia", "bege", "cinza claro", "azul claro"];
-  var darkColors = ["preto", "cinza", "marrom", "azul marinho", "verde escuro"];
-  var isTopLight = lightColors.some(function(c) { return top.cor.indexOf(c) !== -1; });
-  var isBotDark = darkColors.some(function(c) { return bot.cor.indexOf(c) !== -1; });
+function pontuarLook(c, b, s) {
+  let pts = 10;
+  const isBermuda = b.sub.toLowerCase().includes("bermuda");
+  const isAgua = b.sub === "Bermuda de água";
+  const isChinelo = s.sub === "Chinelo / Sandália";
+  const clara = ["branco", "bege", "verde", "azul"].includes(c.cor);
+  const escura = ["preto", "cinza"].includes(c.cor);
 
-  if (periodo === "dia") {
-    if (isTopLight) s += 4;
-    if (bot.sub === "bermuda") s += 3;
-  } else {
-    if (isBotDark) s += 4;
-    if (bot.sub === "calca") s += 4;
-    if (top.est === "alinhado" || top.est === "casual") s += 2;
+  if (state.clima === "praia") {
+    if (isAgua) pts += 12;
+    else if (isBermuda) pts += 7;
+    if (isChinelo) pts += 10;
+  } else if (state.clima === "calor") {
+    if (isBermuda && !isAgua) pts += 8;
+    if (isAgua) pts -= 4;
+  } else if (state.clima === "frio") {
+    if (!isBermuda) pts += 10;
+    if (isChinelo) pts -= 8;
   }
 
-  if (clima === "calor") {
-    if (bot.sub === "bermuda") s += 5;
-    if (bot.sub === "bermuda_agua") s -= 2;
-  } else if (clima === "praia") {
-    if (bot.sub === "bermuda_agua") s += 8;
-    if (bot.sub === "bermuda") s += 5;
-    if (shoes.some(function(sh) { return sh.sub === "chinelo"; })) s += 5;
-  } else if (clima === "frio") {
-    if (bot.sub === "calca") s += 7;
-    if (bot.sub === "bermuda" || bot.sub === "bermuda_agua") s -= 4;
-  }
+  if (state.periodo === "dia" && clara) pts += 5;
+  if (state.periodo === "noite" && escura) pts += 5;
 
-  var baseKey = top.id + "_" + bot.id;
-  if (state.used[baseKey]) s -= 6;
-  return s;
+  const key = c.id + "_" + b.id;
+  if (state.usados[key]) pts -= 6;
+  return pts;
 }
 
-$("btnGenLooks").addEventListener("click", function() {
-  var cimas = state.items.filter(function(x) { return x.cat === "cima"; });
-  var baixos = state.items.filter(function(x) { return x.cat === "baixo"; });
-  var calcados = state.items.filter(function(x) { return x.cat === "calcado"; });
-  var terceiras = state.items.filter(function(x) { return x.cat === "terceira"; });
-  var acessorios = state.items.filter(function(x) { return x.cat === "acessorio"; });
+window.gerarLooks = function() {
+  const cimas = state.pecas.filter(p => p.cat === "cima");
+  const baixos = state.pecas.filter(p => p.cat === "baixo");
+  const calcados = state.pecas.filter(p => p.cat === "calcado");
+  const terceiras = state.pecas.filter(p => p.cat === "terceira");
+  const acessorios = state.pecas.filter(p => p.cat === "acessorio");
+  const obrig = document.getElementById("selObrigatoria").value;
 
-  if (!cimas.length || !baixos.length) {
-    $("listLooks").innerHTML = '<div class="card">Cadastre pelo menos 1 parte de cima e 1 parte de baixo na aba Peças.</div>';
+  if (!cimas.length || !baixos.length || !calcados.length) {
+    document.getElementById("listaLooks").innerHTML = '<div class="card" style="color:#fbbf24;font-size:13px">Cadastre pelo menos 1 parte de cima, 1 parte de baixo e 1 calçado para gerar looks.</div>';
     return;
   }
 
-  var periodo = document.querySelector("#fltPeriodo .chip.on").dataset.v;
-  var clima = document.querySelector("#fltClima .chip.on").dataset.v;
-  var lockId = $("selLock").value;
+  const grupos = [];
+  for (const c of cimas) {
+    for (const b of baixos) {
+      if (!compativelBase(c, b)) continue;
+      const sCompat = calcados.filter(s => compativelCalcado(c, b, s));
+      if (!sCompat.length) continue;
 
-  var groups = [];
-  cimas.forEach(function(t) {
-    baixos.forEach(function(b) {
-      var compatShoes = calcados.filter(function(sh) { return isCompatible(t, b, sh); });
-      if (!compatShoes.length && !calcados.length) {
-        compatShoes = [{ id: "none", nome: "Calçado padrão", sub: "tenis", cor: "neutro", img: "" }];
-      }
-      if (!compatShoes.length) return;
-
-      if (lockId) {
-        var matchLock = (t.id === lockId || b.id === lockId ||
-          compatShoes.some(function(sh) { return sh.id === lockId; }) ||
-          terceiras.some(function(tc) { return tc.id === lockId; }) ||
-          acessorios.some(function(ac) { return ac.id === lockId; }));
-        if (!matchLock) return;
+      if (obrig) {
+        const matchBase = (c.id === obrig || b.id === obrig);
+        const matchCalc = sCompat.some(s => s.id === obrig);
+        const matchExtra = terceiras.some(t => t.id === obrig) || acessorios.some(a => a.id === obrig);
+        if (!matchBase && !matchCalc && !matchExtra) continue;
       }
 
-      var lockedShoe = compatShoes.find(function(sh) { return sh.id === lockId; });
-      var selShoe = lockedShoe || compatShoes[0];
-      var selThird = terceiras.find(function(tc) { return tc.id === lockId; }) || (clima === "frio" && terceiras.length ? terceiras[0] : null);
-      var selAcc = acessorios.find(function(ac) { return ac.id === lockId; }) || null;
+      sCompat.sort((a, z) => pontuarLook(c, b, z) - pontuarLook(c, b, a));
+      const selCalc = sCompat.find(s => s.id === obrig) || sCompat[0];
+      const selTerc = terceiras.find(t => t.id === obrig) || (state.clima === "frio" ? terceiras[0] : null);
+      const selAcess = acessorios.find(a => a.id === obrig) || null;
 
-      groups.push({
-        key: t.id + "_" + b.id,
-        top: t,
-        bot: b,
-        shoes: compatShoes,
-        selShoe: selShoe,
-        thirds: terceiras,
-        selThird: selThird,
-        accs: acessorios,
-        selAcc: selAcc,
-        score: scoreGroup(t, b, compatShoes, periodo, clima)
+      grupos.push({
+        id: c.id + "_" + b.id,
+        cima: c,
+        baixo: b,
+        calcados: sCompat,
+        terceiras,
+        acessorios,
+        selCalc,
+        selTerc,
+        selAcess,
+        score: pontuarLook(c, b, selCalc)
       });
-    });
-  });
+    }
+  }
 
-  groups.sort(function(a, b) { return b.score - a.score; });
-  generatedGroups = groups;
-  shownCount = 5;
+  grupos.sort((a, b) => b.score - a.score);
+  state.grupos = grupos;
+  state.limiteLooks = 6;
   renderLooks();
-});
+};
 
-$("btnMoreLooks").addEventListener("click", function() {
-  shownCount += 5;
+window.mostrarMaisLooks = function() {
+  state.limiteLooks += 6;
   renderLooks();
-});
+};
+
+window.trocarOpcaoGrupo = function(gIdx, tipo, itemId) {
+  const g = state.grupos[gIdx];
+  if (!g) return;
+  if (tipo === "calcado") g.selCalc = g.calcados.find(x => x.id === itemId);
+  if (tipo === "terceira") g.selTerc = g.selTerc?.id === itemId ? null : g.terceiras.find(x => x.id === itemId);
+  if (tipo === "acessorio") g.selAcess = g.selAcess?.id === itemId ? null : g.acessorios.find(x => x.id === itemId);
+  renderLooks();
+};
+
+window.marcarUseiHoje = async function(gId) {
+  state.usados[gId] = new Date().toLocaleDateString("pt-BR");
+  salvarLocal();
+  renderLooks();
+  await salvarNuvemMeta();
+};
 
 function renderLooks() {
-  var box = $("listLooks");
-  box.innerHTML = "";
-  if (!generatedGroups.length) {
-    box.innerHTML = '<div class="card">Nenhuma combinação encontrada com esse filtro.</div>';
-    $("btnMoreLooks").style.display = "none";
+  const box = document.getElementById("listaLooks");
+  const btnMais = document.getElementById("btnMaisLooks");
+  if (!state.grupos.length) {
+    box.innerHTML = '<div class="card" style="font-size:13px;color:#94a3b8">Nenhuma combinação encontrada com este filtro.</div>';
+    btnMais.style.display = "none";
     return;
   }
 
-  var slice = generatedGroups.slice(0, shownCount);
-  slice.forEach(function(g, idx) {
-    var comboKey = g.top.id + "_" + g.bot.id + "_" + g.selShoe.id;
-    var provedImg = state.proved[comboKey] || state.proved[g.key] || "";
-    var card = document.createElement("div");
-    card.className = "card";
+  const visiveis = state.grupos.slice(0, state.limiteLooks);
+  box.innerHTML = visiveis.map((g, idx) => {
+    const comboKey = `${g.cima.id}_${g.baixo.id}_${g.selCalc.id}`;
+    const fotoProvada = state.provados[comboKey];
+    const usadoEm = state.usados[g.id];
 
-    var headerHtml = '<div class="row" style="justify-content:space-between">' +
-      (idx < 5 ? '<span class="top-badge">⭐ Top #' + (idx + 1) + '</span>' : '<span style="font-size:12px;color:var(--mut)">Opção #' + (idx + 1) + '</span>') +
-      (state.used[g.key] ? '<span style="font-size:11px;color:var(--acc)">Usado em ' + state.used[g.key] + '</span>' : '') +
-      '</div>';
+    const thumbsCalc = g.calcados.map(s =>
+      `<img src="${s.img || ''}" title="${s.nome}" class="alt-thumb ${g.selCalc.id === s.id ? 'sel' : ''}" onclick="trocarOpcaoGrupo(${idx},'calcado','${s.id}')">`
+    ).join("");
 
-    var baseHtml = '<div class="look-base">' +
-      '<div><img src="' + (g.top.img || "") + '"><div class="item-sub">' + g.top.nome + '</div></div>' +
-      '<div><img src="' + (g.bot.img || "") + '"><div class="item-sub">' + g.bot.nome + '</div></div>' +
-      '</div>';
+    const thumbsExtras = [...g.terceiras.map(t => ({...t, tipo:'terceira'})), ...g.acessorios.map(a => ({...a, tipo:'acessorio'}))].map(ex => {
+      const ativo = (ex.tipo === 'terceira' && g.selTerc?.id === ex.id) || (ex.tipo === 'acessorio' && g.selAcess?.id === ex.id);
+      return `<img src="${ex.img || ''}" title="${ex.nome}" class="alt-thumb ${ativo ? 'sel' : ''}" onclick="trocarOpcaoGrupo(${idx},'${ex.tipo}','${ex.id}')">`;
+    }).join("");
 
-    var shoesHtml = '<div style="font-size:11px;color:var(--mut);margin-top:4px">👟 Calçado selecionado: <b>' + g.selShoe.nome + '</b></div><div class="opt-strip">';
-    g.shoes.forEach(function(sh) {
-      if (sh.img) {
-        shoesHtml += '<img class="opt-thumb ' + (sh.id === g.selShoe.id ? "on" : "") + '" src="' + sh.img + '" title="' + sh.nome + '" data-shoe="' + sh.id + '">';
-      } else {
-        shoesHtml += '<button class="chip ' + (sh.id === g.selShoe.id ? "on" : "") + '" data-shoe="' + sh.id + '">' + sh.nome + '</button>';
-      }
-    });
-    shoesHtml += '</div>';
+    return `<div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:6px">
+        <div class="row">
+          ${idx < 5 ? `<span class="top-badge">⭐ Top #${idx + 1}</span>` : `<span style="font-size:12px;color:#94a3b8">#${idx + 1}</span>`}
+          ${fotoProvada ? `<span class="badge" style="color:#34d399">✅ Já provado</span>` : ""}
+        </div>
+        ${usadoEm ? `<span style="font-size:11px;color:#94a3b8">Usado em ${usadoEm}</span>` : ""}
+      </div>
 
-    var extraHtml = "";
-    if (g.thirds.length) {
-      extraHtml += '<div style="font-size:11px;color:var(--mut)">🧥 3ª Peça (opcional):</div><div class="opt-strip">';
-      extraHtml += '<button class="chip ' + (!g.selThird ? "on" : "") + '" data-third="">Nenhuma</button>';
-      g.thirds.forEach(function(tc) {
-        extraHtml += '<button class="chip ' + (g.selThird && g.selThird.id === tc.id ? "on" : "") + '" data-third="' + tc.id + '">' + tc.nome + '</button>';
-      });
-      extraHtml += '</div>';
-    }
-    if (g.accs.length) {
-      extraHtml += '<div style="font-size:11px;color:var(--mut)">⌚ Acessório (opcional):</div><div class="opt-strip">';
-      extraHtml += '<button class="chip ' + (!g.selAcc ? "on" : "") + '" data-acc="">Nenhum</button>';
-      g.accs.forEach(function(ac) {
-        extraHtml += '<button class="chip ' + (g.selAcc && g.selAcc.id === ac.id ? "on" : "") + '" data-acc="' + ac.id + '">' + ac.nome + '</button>';
-      });
-      extraHtml += '</div>';
-    }
+      ${fotoProvada ? `<img src="${fotoProvada}" class="preview-img" style="margin-bottom:8px">` : ""}
 
-    var actionsHtml = '<div class="row" style="margin-top:10px">' +
-      '<button class="btn btn-sm btn-gemini">✨ Vestir no Gemini</button>' +
-      '<button class="btn btn-sm btn-sec btn-attach">📸 Anexar foto</button>' +
-      '<button class="btn btn-sm btn-sec btn-used">📅 Usei hoje</button>' +
-      '</div>';
+      <div class="look-imgs">
+        <div class="look-slot"><img src="${g.cima.img || ''}"><span>${g.cima.nome}</span></div>
+        <div class="look-slot"><img src="${g.baixo.img || ''}"><span>${g.baixo.nome}</span></div>
+        <div class="look-slot"><img src="${g.selCalc.img || ''}"><span>${g.selCalc.nome}</span></div>
+      </div>
 
-    var provedHtml = provedImg ? '<div style="margin-top:8px"><span style="font-size:11px;color:var(--acc);font-weight:700">✅ Look provado salvo:</span><img class="proved-img" src="' + provedImg + '"></div>' : '';
+      <div style="font-size:11px;color:#94a3b8">👟 Calçados compatíveis (${g.calcados.length}):</div>
+      <div class="alt-strip">${thumbsCalc}</div>
 
-    card.innerHTML = headerHtml + baseHtml + shoesHtml + extraHtml + actionsHtml + provedHtml;
+      ${thumbsExtras ? `<div style="font-size:11px;color:#94a3b8;margin-top:4px">🧥 3ª Peça / ⌚ Acessórios (clique para incluir):</div><div class="alt-strip">${thumbsExtras}</div>` : ""}
 
-    card.querySelectorAll("[data-shoe]").forEach(function(el) {
-      el.addEventListener("click", function() {
-        g.selShoe = g.shoes.find(function(x) { return x.id === el.dataset.shoe; }) || g.selShoe;
-        renderLooks();
-      });
-    });
-    card.querySelectorAll("[data-third]").forEach(function(el) {
-      el.addEventListener("click", function() {
-        g.selThird = el.dataset.third ? g.thirds.find(function(x) { return x.id === el.dataset.third; }) : null;
-        renderLooks();
-      });
-    });
-    card.querySelectorAll("[data-acc]").forEach(function(el) {
-      el.addEventListener("click", function() {
-        g.selAcc = el.dataset.acc ? g.accs.find(function(x) { return x.id === el.dataset.acc; }) : null;
-        renderLooks();
-      });
-    });
+      <div class="row" style="margin-top:10px">
+        <button class="btn sm" onclick="enviarGemini(${idx})">✨ Vestir no Gemini</button>
+        <label class="btn sec sm" style="margin:0;cursor:pointer">
+          📸 Anexar foto
+          <input type="file" accept="image/*" style="display:none" onchange="anexarFotoProvada('${comboKey}', event)">
+        </label>
+        <button class="btn sec sm" onclick="marcarUseiHoje('${g.id}')">📅 Usei hoje</button>
+      </div>
+    </div>`;
+  }).join("");
 
-    card.querySelector(".btn-used").addEventListener("click", function() {
-      var today = new Date().toLocaleDateString("pt-BR");
-      state.used[g.key] = today;
-      saveCloud();
-      renderLooks();
-    });
-
-    card.querySelector(".btn-attach").addEventListener("click", function() {
-      attachTargetKey = comboKey;
-      $("inpAttachProved").click();
-    });
-
-    card.querySelector(".btn-gemini").addEventListener("click", function() {
-      shareToGemini(g);
-    });
-
-    box.appendChild(card);
-  });
-
-  var rem = generatedGroups.length - shownCount;
-  if (rem > 0) {
-    $("btnMoreLooks").style.display = "block";
-    $("btnMoreLooks").textContent = "➕ Mostrar mais (" + rem + " restantes)";
+  const rest = state.grupos.length - visiveis.length;
+  if (rest > 0) {
+    btnMais.style.display = "block";
+    btnMais.textContent = `➕ Mostrar mais (${rest} restantes de ${state.grupos.length})`;
   } else {
-    $("btnMoreLooks").style.display = "none";
+    btnMais.style.display = "none";
   }
 }
 
-$("inpAttachProved").addEventListener("change", async function(e) {
-  if (!e.target.files[0] || !attachTargetKey) return;
-  var b64 = await compressImage(e.target.files[0], 720, 0.82);
-  state.proved[attachTargetKey] = b64;
-  saveCloud();
+window.anexarFotoProvada = async function(comboKey, ev) {
+  const f = ev.target.files[0];
+  if (!f) return;
+  state.provados[comboKey] = await comprimirImagem(f, 640, 0.78);
+  salvarLocal();
   renderLooks();
-  e.target.value = "";
-});
+  await salvarNuvemMeta();
+};
 
-async function shareToGemini(g) {
-  var prompt = "Vista a pessoa da primeira foto usando exatamente estas peças: " +
-    g.top.nome + " (" + g.top.cor + "), " +
-    g.bot.nome + " (" + g.bot.cor + ") e " +
-    g.selShoe.nome + " (" + g.selShoe.cor + ")" +
-    (g.selThird ? ", por cima com " + g.selThird.nome : "") +
-    (g.selAcc ? ", usando " + g.selAcc.nome : "") +
-    ". Mantenha o rosto, corpo, pose e fundo originais da pessoa idênticos, com caimento realista.";
+function dataURLtoFile(dataurl, filename) {
+  const arr = dataurl.split(',');
+  const mime = arr[0].match(/:(.*?);/)[1];
+  const bstr = atob(arr[1]);
+  let n = bstr.length;
+  const u8arr = new Uint8Array(n);
+  while (n--) u8arr[n] = bstr.charCodeAt(n);
+  return new File([u8arr], filename, { type: mime });
+}
+
+window.enviarGemini = async function(idx) {
+  const g = state.grupos[idx];
+  if (!g) return;
+  const extras = [g.selTerc?.nome, g.selAcess?.nome].filter(Boolean).join(", ");
+  const prompt = `Vista a pessoa da primeira foto exatamente com estas roupas mantendo o mesmo rosto, cabelo, corpo, pose e fundo originais: parte de cima "${g.cima.nome}", parte de baixo "${g.baixo.nome}", calçado "${g.selCalc.nome}"${extras ? `, e complementos: ${extras}` : ""}. Foto realista de corpo inteiro.`;
 
   try { await navigator.clipboard.writeText(prompt); } catch (e) {}
 
-  var imgs = [state.basePhoto, g.top.img, g.bot.img, g.selShoe.img].filter(Boolean);
-  if (g.selThird && g.selThird.img) imgs.push(g.selThird.img);
-  if (g.selAcc && g.selAcc.img) imgs.push(g.selAcc.img);
+  const files = [];
+  if (state.fotoBase) files.push(dataURLtoFile(state.fotoBase, "1-pessoa.jpg"));
+  if (g.cima.img) files.push(dataURLtoFile(g.cima.img, "2-cima.jpg"));
+  if (g.baixo.img) files.push(dataURLtoFile(g.baixo.img, "3-baixo.jpg"));
+  if (g.selCalc.img) files.push(dataURLtoFile(g.selCalc.img, "4-calcado.jpg"));
+  if (g.selTerc?.img) files.push(dataURLtoFile(g.selTerc.img, "5-terceira.jpg"));
+  if (g.selAcess?.img) files.push(dataURLtoFile(g.selAcess.img, "6-acessorio.jpg"));
 
-  if (navigator.share && imgs.length) {
+  if (navigator.canShare && files.length && navigator.canShare({ files })) {
     try {
-      var files = await Promise.all(imgs.map(async function(dataUrl, i) {
-        var res = await fetch(dataUrl);
-        var blob = await res.blob();
-        return new File([blob], "peca_" + (i + 1) + ".jpg", { type: "image/jpeg" });
-      }));
-      if (navigator.canShare && navigator.canShare({ files: files })) {
-        await navigator.share({ title: "Provador Virtual", text: prompt, files: files });
-        return;
-      }
+      await navigator.share({ files, text: prompt });
+      return;
     } catch (e) {}
   }
-  alert("Prompt copiado! Abra o Gemini, cole o texto e anexe sua foto base + as peças do look.\n\nPrompt:\n" + prompt);
-}
+  alert("Prompt copiado para a área de transferência! Abra o Gemini, cole o texto e anexe sua foto base + as peças do look.");
+};
 
-// 8. PLANEJADOR DE MALA MULTIPLA ESCOLHA
-$("btnGenMala").addEventListener("click", function() {
-  var dias = parseInt($("malaDias").value, 10) || 3;
-  var dests = Array.from(document.querySelectorAll("#malaDestinos .chip.on")).map(function(b) { return b.dataset.v; });
-  if (!dests.length) dests = ["misto"];
+window.gerarMala = function() {
+  const dias = Math.max(1, parseInt(document.getElementById("malaDias").value || "3", 10));
+  const dests = Array.from(document.querySelectorAll("#malaDestinos .chip.on")).map(c => c.dataset.v);
+  if (!dests.length) { alert("Selecione pelo menos um perfil de destino."); return; }
 
-  var isPraia = dests.indexOf("praia") !== -1;
-  var isFrio = dests.indexOf("frio") !== -1;
-  var isMisto = dests.indexOf("misto") !== -1;
+  const temPraia = dests.includes("praia");
+  const temCidade = dests.includes("cidade");
+  const temFrio = dests.includes("frio");
+  const temMisto = dests.includes("misto");
 
-  var cimas = state.items.filter(function(x) { return x.cat === "cima"; });
-  var baixos = state.items.filter(function(x) { return x.cat === "baixo"; });
-  var calcados = state.items.filter(function(x) { return x.cat === "calcado"; });
-  var terceiras = state.items.filter(function(x) { return x.cat === "terceira"; });
-  var acessorios = state.items.filter(function(x) { return x.cat === "acessorio"; });
+  const qtdCima = Math.min(state.pecas.filter(p => p.cat === "cima").length, Math.ceil(dias * 0.8) + 1);
+  const qtdBaixo = Math.min(state.pecas.filter(p => p.cat === "baixo").length, Math.max(2, Math.ceil(dias / 2)));
 
-  var qtdTops = Math.min(cimas.length, Math.max(2, dias));
-  var qtdBots = Math.min(baixos.length, Math.max(2, Math.ceil(dias / 2) + (isPraia && isMisto ? 1 : 0)));
-
-  var selTops = cimas.slice(0, qtdTops);
-
-  var sortedBots = baixos.slice().sort(function(a, b) {
-    var sa = 0, sb = 0;
-    if (isPraia) {
-      if (a.sub === "bermuda_agua" || a.sub === "bermuda") sa += 5;
-      if (b.sub === "bermuda_agua" || b.sub === "bermuda") sb += 5;
-    }
-    if (isFrio || isMisto) {
-      if (a.sub === "calca") sa += 4;
-      if (b.sub === "calca") sb += 4;
-    }
-    return sb - sa;
+  const cimas = state.pecas.filter(p => p.cat === "cima").slice(0, qtdCima);
+  const baixosAll = state.pecas.filter(p => p.cat === "baixo").sort((a, b) => {
+    const score = (x) => {
+      let s = 0;
+      if (temPraia && x.sub === "Bermuda de água") s += 10;
+      if ((temPraia || temCidade) && x.sub === "Bermuda Casual") s += 8;
+      if ((temFrio || temMisto) && x.sub.startsWith("Calça")) s += 9;
+      if (!temPraia && x.sub === "Bermuda de água") s -= 15;
+      return s;
+    };
+    return score(b) - score(a);
   });
-  var selBots = sortedBots.slice(0, qtdBots);
+  const baixos = baixosAll.slice(0, qtdBaixo);
 
-  var selShoes = [];
-  if (isPraia) {
-    var ch = calcados.find(function(x) { return x.sub === "chinelo"; });
-    if (ch) selShoes.push(ch);
-  }
-  var tn = calcados.find(function(x) { return x.sub === "tenis"; });
-  if (tn) selShoes.push(tn);
-  if (!selShoes.length && calcados.length) selShoes.push(calcados[0]);
+  const calcados = state.pecas.filter(p => p.cat === "calcado").filter(c => {
+    if (!temPraia && c.sub === "Chinelo / Sandália") return false;
+    return true;
+  }).slice(0, temPraia && (temMisto || temCidade || temFrio) ? 2 : 1);
 
-  var selThirds = (isFrio || isMisto) ? terceiras.slice(0, 1) : [];
-  var selAccs = acessorios.slice(0, 2);
+  const extras = [
+    ...(temFrio || temMisto ? state.pecas.filter(p => p.cat === "terceira").slice(0, 1) : []),
+    ...state.pecas.filter(p => p.cat === "acessorio").slice(0, 2)
+  ];
 
-  var html = '<div class="card"><h4 style="margin-bottom:8px">✅ Lista Enxuta (' + dias + ' dias • ' + dests.join(" + ").toUpperCase() + ')</h4>';
-  function renderGroup(title, arr) {
-    if (!arr.length) return "";
-    return '<div style="margin-top:8px"><b style="font-size:12px;color:var(--pri)">' + title + ' (' + arr.length + ')</b>' +
-      arr.map(function(it) { return '<div style="font-size:13px;padding:3px 0">• ' + it.nome + ' (' + it.cor + ')</div>'; }).join("") + '</div>';
-  }
-  html += renderGroup("👕 Partes de cima", selTops);
-  html += renderGroup("👖 Partes de baixo", selBots);
-  html += renderGroup("👟 Calçados", selShoes);
-  html += renderGroup("🧥 3ª Peça", selThirds);
-  html += renderGroup("⌚ Acessórios", selAccs);
-  html += '</div>';
-  $("resMala").innerHTML = html;
-});
+  const renderSec = (titulo, arr) => arr.length ? `<div class="card"><div style="font-weight:700;font-size:13px;margin-bottom:8px">${titulo} (${arr.length})</div><div class="grid">${arr.map(p => `<div class="item"><img src="${p.img || ''}"><div class="item-body"><div class="item-title">${p.nome}</div><div class="item-sub">${p.sub}</div></div></div>`).join("")}</div></div>` : "";
 
-// 9. SIMULADOR DE COMPRA
-function runBuySimulation(newItem) {
-  var tempItems = state.items.concat([newItem]);
-  var cimas = tempItems.filter(function(x) { return x.cat === "cima"; });
-  var baixos = tempItems.filter(function(x) { return x.cat === "baixo"; });
-  var calcados = tempItems.filter(function(x) { return x.cat === "calcado"; });
-  if (!calcados.length) calcados = [{ sub: "tenis", est: "casual" }];
+  document.getElementById("resMala").innerHTML =
+    renderSec("👕 Partes de cima", cimas) +
+    renderSec("👖 Partes de baixo", baixos) +
+    renderSec("👟 Calçados", calcados) +
+    renderSec("🧥 Extras & Acessórios", extras);
+};
 
-  var combos = [];
-  cimas.forEach(function(t) {
-    baixos.forEach(function(b) {
-      calcados.forEach(function(s) {
-        if ((t.id === newItem.id || b.id === newItem.id || s.id === newItem.id) && isCompatible(t, b, s)) {
-          combos.push(t.nome + " + " + b.nome + " + " + s.nome);
-        }
-      });
-    });
-  });
+window.analisarCompra = async function(ev) {
+  const f = ev.target.files[0];
+  if (!f) return;
+  const st = document.getElementById("statusCompra");
+  st.textContent = "⏳ Analisando peça da loja...";
+  const b64 = await comprimirImagem(f, 520, 0.72);
+  const info = await classificarComGemini(b64);
+  const nova = {
+    id: "sim_" + Date.now(),
+    nome: info?.nome || "Peça da loja",
+    cat: info?.cat && SUBTIPOS[info.cat] ? info.cat : "cima",
+    sub: info?.sub || "Camiseta Oversized",
+    cor: info?.cor || "preto",
+    estilo: info?.estilo || "street",
+    img: b64
+  };
 
-  var box = $("resCompra");
-  box.innerHTML = '<div class="card">' +
-    '<div class="row">' +
-    (newItem.img ? '<img src="' + newItem.img + '" style="width:70px;height:70px;object-fit:cover;border-radius:8px">' : '') +
-    '<div style="flex:1"><b>' + newItem.nome + '</b><div class="item-sub">' + newItem.sub + ' • ' + newItem.cor + '</div>' +
-    '<div style="color:var(--acc);font-weight:700;margin-top:4px">🔓 Desbloqueia ' + combos.length + ' looks novos!</div></div></div>' +
-    '<div style="margin-top:8px;max-height:130px;overflow-y:auto;font-size:12px;color:var(--mut)">' +
-    (combos.length ? combos.slice(0, 10).map(function(c) { return "• " + c; }).join("<br>") : "Nenhuma combinação compatível encontrada com seu armário atual.") +
-    '</div>' +
-    '<button class="btn btn-acc btn-sm" id="btnAddBought" style="width:100%;margin-top:10px">✅ Comprei! Adicionar ao Guarda-Roupa</button>' +
-    '</div>';
+  state.pecas.push(nova);
+  const looksNovos = calcularVersatilidade(nova);
+  state.pecas.pop();
 
-  $("btnAddBought").addEventListener("click", function() {
-    state.items.unshift(newItem);
-    saveCloud();
-    renderAll();
-    box.innerHTML = '<div class="card" style="color:var(--acc)">Peça adicionada ao seu guarda-roupa!</div>';
-  });
-}
+  st.textContent = "";
+  document.getElementById("resCompra").innerHTML = `<div class="card">
+    <img src="${b64}" class="preview-img">
+    <div style="font-weight:700;font-size:15px">${nova.nome}</div>
+    <div style="font-size:12px;color:#94a3b8;margin:4px 0">Categoria: ${nova.sub} • Cor: ${nova.cor}</div>
+    <div style="font-size:14px;color:#34d399;font-weight:700;margin:8px 0">🔗 Destrava ${looksNovos} combinações com seu armário atual!</div>
+    <button class="btn ok full" onclick="adicionarCompraAoArmario()">✅ Comprei! Mover para Meu Armário</button>
+  </div>`;
+  window._ultimaCompra = nova;
+};
 
-// 10. RENDER GERAL
-function renderPerfil() {
-  $("inpApiKey").value = localStorage.getItem("gr_gemini_key") || "";
-  if (state.basePhoto) {
-    $("imgBasePreview").src = state.basePhoto;
-    $("imgBasePreview").style.display = "block";
-  }
-}
-
-function renderAll() {
+window.adicionarCompraAoArmario = async function() {
+  if (!window._ultimaCompra) return;
+  const p = { ...window._ultimaCompra, id: "p_" + Date.now() };
+  state.pecas.unshift(p);
+  salvarLocal();
   renderPecas();
-  refreshLockSelect();
-  renderPerfil();
-}
+  await salvarNuvemPeca(p);
+  alert("Peça adicionada ao seu guarda-roupa!");
+};
 
-loadLocal();
-renderAll();
-initFirebase();
+// Init
+document.getElementById("inpApiKey").value = localStorage.getItem("gr_api") || "";
+mostrarFotoBase();
+renderPecas();
 </script>
 </body>
 </html>
