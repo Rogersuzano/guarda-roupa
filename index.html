@@ -400,15 +400,63 @@ initFb();
 
 async function syncFromCloud() {
   if (!db || !currentUser) return;
+  $('statusCloud').textContent = '⏳ Buscando peças antigas e atuais na nuvem...';
+  const mapCat = {
+    top: 'cima', camiseta: 'cima', camisa: 'cima', blusa: 'cima', cima: 'cima',
+    bottom: 'baixo', calca: 'baixo', bermuda: 'baixo', short: 'baixo', baixo: 'baixo',
+    shoes: 'calcado', tenis: 'calcado', calcado: 'calcado', chinelo: 'calcado',
+    terceira: 'terceira', jaqueta: 'terceira', terceira_peca: 'terceira',
+    acessorio: 'acessorio', acessorios: 'acessorio'
+  };
+  const normalizar = (id, raw) => {
+    const catRaw = String(raw.cat || raw.categoria || raw.category || raw.tipo || 'cima').toLowerCase();
+    return {
+      ...raw,
+      id: raw.id || id,
+      nome: raw.nome || raw.name || raw.titulo || raw.sub || 'Peça recuperada',
+      cat: mapCat[catRaw] || 'cima',
+      sub: raw.sub || raw.subtipo || raw.tipo || 'Casual',
+      cor: raw.cor || raw.color || 'Neutro',
+      img: raw.img || raw.image || raw.foto || raw.url || raw.base64 || ''
+    };
+  };
+
   try {
-    const snap = await getDocs(collection(db, 'users', currentUser.uid, 'pecas'));
-    const cloudPecas = [];
-    snap.forEach(d => cloudPecas.push(d.data()));
-    if (cloudPecas.length > 0) {
-      const map = new Map(state.pecas.map(p => [p.id, p]));
-      cloudPecas.forEach(p => map.set(p.id, p));
-      state.pecas = Array.from(map.values());
+    const map = new Map(state.pecas.map(p => [p.id, p]));
+    let recuperadas = 0;
+
+    for (const sub of ['pecas', 'items']) {
+      try {
+        const snap = await getDocs(collection(db, 'users', currentUser.uid, sub));
+        snap.forEach(d => {
+          const item = normalizar(d.id, d.data());
+          if (!map.has(item.id)) recuperadas++;
+          map.set(item.id, item);
+        });
+      } catch (e) {}
     }
+
+    for (const col of ['users', 'guarda_roupa']) {
+      try {
+        const dSnap = await getDoc(doc(db, col, currentUser.uid));
+        if (dSnap.exists()) {
+          const d = dSnap.data();
+          const arr = d.pecas || d.items || d.roupas || [];
+          if (Array.isArray(arr)) {
+            arr.forEach((raw, idx) => {
+              const item = normalizar(raw.id || `${col}_${idx}`, raw);
+              if (!map.has(item.id)) recuperadas++;
+              map.set(item.id, item);
+            });
+          }
+          if (d.baseImg && !state.baseImg) state.baseImg = d.baseImg;
+          if (d.proved) state.proved = { ...state.proved, ...d.proved };
+        }
+      } catch (e) {}
+    }
+
+    state.pecas = Array.from(map.values());
+
     const metaSnap = await getDoc(doc(db, 'users', currentUser.uid, 'meta', 'dados'));
     if (metaSnap.exists()) {
       const m = metaSnap.data();
@@ -416,9 +464,11 @@ async function syncFromCloud() {
       if (m.proved) state.proved = { ...state.proved, ...m.proved };
       if (m.used) state.used = { ...state.used, ...m.used };
     }
+
     saveLocal();
     renderPecas();
     atualizarSelectObrigatoria();
+    $('statusCloud').textContent = `✅ Sincronizado! Total: ${state.pecas.length} peças (${recuperadas} recuperadas).`;
   } catch (e) { $('statusCloud').textContent = '⚠️ Erro ao ler nuvem: ' + e.message; }
 }
 
@@ -450,7 +500,7 @@ $('inpFotoBase').onchange = async e => {
   saveMetaCloud();
 };
 
-// MODAL DE CADASTRO
+// MODAL DE CADASTRO COM IA CORRIGIDA
 let tempImg = '';
 function openModal(img, data = {}) {
   tempImg = img;
@@ -464,18 +514,46 @@ function openModal(img, data = {}) {
 $('btnModCancelar').onclick = () => $('modalPeca').classList.remove('open');
 $('btnManualPeca').onclick = () => openModal('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="100%" height="100%" fill="%23222631"/><text x="50%" y="50%" fill="%239ca3af" font-size="16" text-anchor="middle">Sem Foto</text></svg>');
 
+async function analisarFotoGemini(base64DataUrl) {
+  const key = (state.apiKey || $('inpApiKey')?.value || '').trim();
+  if (!key) throw new Error('Cole sua Chave API do Gemini na aba Perfil primeiro.');
+  const mime = base64DataUrl.match(/^data:(.*?);/)?.[1] || 'image/jpeg';
+  const b64 = base64DataUrl.split(',')[1];
+  const prompt = 'Analise esta peca de roupa, calcado ou acessorio e responda APENAS um JSON valido neste formato exato: {"nome":"nome curto","cat":"cima","sub":"Camiseta oversized","cor":"cor principal"}. Valores validos para cat: cima, baixo, calcado, terceira, acessorio. Valores validos para sub: Camiseta oversized, Camiseta básica, Camisa, Calça cargo, Calça jeans, Bermuda casual, Bermuda de água, Tênis casual, Tênis skate, Chinelo / Sandália, Jaqueta / Sobreposição, Boné / Óculos / Relógio.';
+  const modelos = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
+  let ultimoErro = '';
+
+  for (const mod of modelos) {
+    try {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${mod}:generateContent?key=${key}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }, { inlineData: { mimeType: mime, data: b64 } }] }]
+        })
+      });
+      const json = await res.json();
+      if (!res.ok) { ultimoErro = json.error?.message || res.statusText; continue; }
+      const txt = json.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      const matchJson = txt.match(/\{[\s\S]*\}/);
+      if (matchJson) return JSON.parse(matchJson[0]);
+    } catch (e) { ultimoErro = e.message; }
+  }
+  throw new Error(ultimoErro || 'Não foi possível classificar a imagem.');
+}
+
 $('inpFotoPeca').onchange = async e => {
   if (!e.target.files[0]) return;
   const img = await compressImg(e.target.files[0], 512);
-  openModal(img, { nome: 'Analisando com IA...' });
+  openModal(img, { nome: '⏳ Analisando com IA...' });
   try {
-    const raw = await callGeminiVision(img, 'Analise esta peca de roupa/calcado/acessorio e responda APENAS um JSON puro sem markdown: {"nome":"nome curto descritivo","cat":"cima ou baixo ou calcado ou terceira ou acessorio","sub":"um destes: Camiseta oversized, Camiseta básica, Camisa, Calça cargo, Calça jeans, Bermuda casual, Bermuda de água, Tênis casual, Tênis skate, Chinelo / Sandália, Jaqueta / Sobreposição, Boné / Óculos / Relógio","cor":"cor principal"}');
-    const clean = raw.replace(/```json|```/g, '').trim();
-    const parsed = JSON.parse(clean);
+    const parsed = await analisarFotoGemini(img);
     openModal(img, parsed);
   } catch (err) {
     openModal(img, { nome: '' });
+    alert('Aviso IA: ' + err.message + '\nVocê pode preencher manualmente nos campos abaixo.');
   }
+  e.target.value = '';
 };
 
 $('btnModSalvar').onclick = async () => {
@@ -680,7 +758,6 @@ function renderLooks() {
   $('btnMaisLooks').style.display = visibleLimit < allCombos.length ? 'block' : 'none';
   $('btnMaisLooks').textContent = `➕ Mostrar mais (${allCombos.length - visibleLimit} restantes)`;
 
-  // Eventos internos dos cards
   cont.querySelectorAll('[data-pick-calc]').forEach(el => {
     el.onclick = () => {
       const [i, ci] = el.dataset.pickCalc.split('_').map(Number);
@@ -805,8 +882,7 @@ $('inpComprar').onchange = async e => {
   const img = await compressImg(e.target.files[0], 512);
   $('resComprar').innerHTML = '<div class="card"><p style="font-size:13px">⏳ Analisando compatibilidade com seu armário...</p></div>';
   try {
-    const raw = await callGeminiVision(img, 'Analise esta peca de loja e responda APENAS JSON puro: {"nome":"nome da peca","cat":"cima ou baixo ou calcado ou terceira ou acessorio","sub":"subtipo","cor":"cor"}');
-    const item = JSON.parse(raw.replace(/```json|```/g, '').trim());
+    const item = await analisarFotoGemini(img);
     const novosLooks = calcVersatilidade(item);
     $('resComprar').innerHTML = `
       <div class="card">
