@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Guarda-Roupa Inteligente v24</title>
+<title>Guarda-Roupa Inteligente v25</title>
 <script>
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.unregister()));
@@ -72,7 +72,7 @@ nav button span.ico{font-size:18px}
 <div id="alertBanner"></div>
 
 <header>
-  <h1>👕 Guarda-Roupa <span class="badge">v24</span></h1>
+  <h1>👕 Guarda-Roupa <span class="badge">v25</span></h1>
   <div class="cloud-dot"><span class="dot" id="cloudDot"></span><span id="cloudStatus">Local</span></div>
 </header>
 
@@ -276,7 +276,6 @@ import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChang
 import { getFirestore, collection, doc, setDoc, deleteDoc, getDocs, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const $ = id => document.getElementById(id);
-const showAlert = msg => { const b = $('alertBanner'); b.textContent = msg; b.style.display = 'block'; };
 
 let state = {
   pecas: JSON.parse(localStorage.getItem('gr_pecas') || '[]'),
@@ -317,31 +316,6 @@ function compressImg(file, maxW = 640) {
     };
     reader.readAsDataURL(file);
   });
-}
-
-async function callGeminiVision(base64Data, promptText) {
-  const key = (state.geminiKey || $('inpGeminiKey')?.value || '').trim();
-  if (!key) throw new Error('Cole sua API Key do Gemini na aba Perfil.');
-  const models = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
-  const b64 = base64Data.split(',')[1];
-  let lastErr = '';
-  for (const m of models) {
-    try {
-      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent?key=' + encodeURIComponent(key), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: promptText }, { inline_data: { mime_type: 'image/jpeg', data: b64 } }] }]
-        })
-      });
-      const d = await r.json();
-      if (r.ok && d.candidates?.[0]?.content?.parts?.[0]?.text) {
-        return d.candidates[0].content.parts[0].text;
-      }
-      lastErr = d.error?.message || ('HTTP ' + r.status);
-    } catch (e) { lastErr = e.message; }
-  }
-  throw new Error(lastErr || 'Falha na API Gemini');
 }
 
 $('btnSalvarKey').onclick = () => {
@@ -515,12 +489,23 @@ async function analisarFotoGemini(base64DataUrl) {
   const mime = base64DataUrl.match(/^data:(.*?);/)?.[1] || 'image/jpeg';
   const b64 = base64DataUrl.split(',')[1];
   const prompt = 'Analise esta peca de roupa, calcado ou acessorio e responda APENAS um JSON valido neste formato exato: {"nome":"nome curto","cat":"cima","sub":"Camiseta oversized","cor":"cor principal"}. Valores validos para cat: cima, baixo, calcado, terceira, acessorio. Valores validos para sub: Camiseta oversized, Camiseta básica, Camisa, Calça cargo, Calça jeans, Bermuda casual, Bermuda de água, Tênis casual, Tênis skate, Chinelo / Sandália, Jaqueta / Sobreposição, Boné / Óculos / Relógio.';
-  const modelos = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
-  let ultimoErro = '';
+  
+  let modelos = ['gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-3.0-flash', 'gemini-2.5-flash'];
+  try {
+    const listRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`);
+    const listJson = await listRes.json();
+    if (listRes.ok && Array.isArray(listJson.models)) {
+      const ativos = listJson.models
+        .filter(m => m.supportedGenerationMethods?.includes('generateContent') && /flash/i.test(m.name) && !/2\.0|1\.5|1\.0/.test(m.name))
+        .map(m => m.name.replace('models/', ''));
+      if (ativos.length) modelos = Array.from(new Set([...ativos, ...modelos]));
+    }
+  } catch (e) {}
 
+  let ultimoErro = '';
   for (const mod of modelos) {
     try {
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${mod}:generateContent?key=${key}`, {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${mod}:generateContent?key=${encodeURIComponent(key)}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
