@@ -2,1115 +2,837 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Guarda-Roupa Inteligente</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Guarda-Roupa Inteligente v23</title>
 <script>
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.getRegistrations().then(r => r.forEach(sw => sw.unregister()));
+  navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.unregister()));
 }
 if ('caches' in window) {
-  caches.keys().then(k => k.forEach(c => caches.delete(c)));
+  caches.keys().then(keys => keys.forEach(k => caches.delete(k)));
 }
 </script>
 <style>
-:root{--bg:#0f172a;--card:#1e293b;--card2:#334155;--txt:#f8fafc;--mut:#94a3b8;--pri:#38bdf8;--pri2:#0284c7;--ok:#22c55e;--err:#ef4444;--warn:#f59e0b}
+:root{--bg:#0f1115;--card:#181b22;--card2:#222631;--txt:#f3f4f6;--mut:#9ca3af;--acc:#6366f1;--acc2:#4f46e5;--ok:#10b981;--warn:#f59e0b;--err:#ef4444;--bdr:#2d3342}
 *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
-body{background:var(--bg);color:var(--txt);padding-bottom:84px;-webkit-tap-highlight-color:transparent}
-header{background:var(--card);padding:14px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #334155;position:sticky;top:0;z-index:20}
-header h1{font-size:17px;display:flex;align-items:center;gap:6px}
-.badge{font-size:11px;background:var(--card2);padding:3px 8px;border-radius:12px;color:var(--pri);font-weight:600}
-.status-pill{font-size:11px;padding:4px 9px;border-radius:12px;background:#1e293b;border:1px solid #334155}
-.err-banner{background:#7f1d1d;color:#fecaca;padding:10px 14px;font-size:12px;display:none;border-bottom:1px solid #ef4444}
-nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);display:flex;border-top:1px solid #334155;z-index:30}
-nav button{flex:1;background:none;border:none;color:var(--mut);padding:10px 4px;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer}
-nav button.active{color:var(--pri);font-weight:700}
-nav button span.ico{font-size:18px}
-.sec{display:none;padding:14px;max-width:680px;margin:0 auto}
-.sec.active{display:block}
-.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px;border:1px solid #334155}
-.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.btn{background:var(--pri);color:#0f172a;border:none;padding:10px 14px;border-radius:10px;font-weight:700;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
-.btn:disabled{opacity:.5;cursor:not-allowed}
-.btn-sec{background:var(--card2);color:var(--txt)}
-.btn-ok{background:var(--ok);color:#052e16}
-.btn-err{background:var(--err);color:#fff}
-.btn-sm{padding:6px 10px;font-size:12px;border-radius:8px}
-input,select{width:100%;background:#0f172a;border:1px solid #334155;color:var(--txt);padding:10px 12px;border-radius:10px;font-size:14px;margin-top:4px}
-label{font-size:12px;color:var(--mut);display:block;margin-top:10px}
-.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
-.chip{background:#0f172a;border:1px solid #334155;color:var(--mut);padding:6px 11px;border-radius:20px;font-size:12px;cursor:pointer}
-.chip.on{background:var(--pri);color:#0f172a;border-color:var(--pri);font-weight:700}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:10px;margin-top:12px}
-.item-card{background:var(--card);border:1px solid #334155;border-radius:12px;overflow:hidden;position:relative;display:flex;flex-direction:column}
-.item-card img{width:100%;height:145px;object-fit:cover;background:#0f172a}
+body{background:var(--bg);color:var(--txt);padding-bottom:84px;min-height:100vh}
+header{background:var(--card);padding:14px 16px;border-bottom:1px solid var(--bdr);display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:20}
+header h1{font-size:17px;font-weight:700;display:flex;align-items:center;gap:8px}
+.badge{background:var(--acc);color:#fff;font-size:11px;padding:2px 7px;border-radius:99px;font-weight:700}
+.cloud-dot{font-size:12px;color:var(--mut);display:flex;align-items:center;gap:5px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mut)}
+.dot.on{background:var(--ok)}
+.container{max-width:680px;margin:0 auto;padding:14px}
+.tab-view{display:none}
+.tab-view.active{display:block}
+.card{background:var(--card);border:1px solid var(--bdr);border-radius:14px;padding:14px;margin-bottom:12px}
+.card h2{font-size:15px;margin-bottom:10px;color:#fff}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{background:var(--acc);color:#fff;border:none;border-radius:10px;padding:10px 14px;font-size:13px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn:active{opacity:.85}
+.btn.sec{background:var(--card2);border:1px solid var(--bdr);color:var(--txt)}
+.btn.ok{background:var(--ok);color:#06281e}
+.btn.err{background:var(--err)}
+.btn.sm{padding:6px 10px;font-size:12px;border-radius:8px}
+input,select,textarea{width:100%;background:var(--bg);border:1px solid var(--bdr);color:var(--txt);padding:10px 12px;border-radius:10px;font-size:13px;margin-bottom:8px}
+label{display:block;font-size:12px;color:var(--mut);margin-bottom:4px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.chip{background:var(--card2);border:1px solid var(--bdr);color:var(--mut);padding:6px 11px;border-radius:99px;font-size:12px;cursor:pointer;user-select:none}
+.chip.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:10px}
+.item-card{background:var(--card2);border:1px solid var(--bdr);border-radius:12px;overflow:hidden;position:relative;display:flex;flex-direction:column}
+.item-card img{width:100%;height:140px;object-fit:cover;background:#0b0d10}
 .item-info{padding:8px;flex:1;display:flex;flex-direction:column;justify-content:space-between}
-.item-title{font-size:13px;font-weight:700;line-height:1.2}
-.item-sub{font-size:11px;color:var(--mut);margin-top:3px}
-.del-btn{position:absolute;top:6px;right:6px;background:rgba(15,23,42,.85);color:#ef4444;border:1px solid #334155;border-radius:8px;padding:4px 7px;font-size:11px;cursor:pointer}
-.look-card{background:var(--card);border:1px solid #334155;border-radius:14px;padding:12px;margin-bottom:14px}
-.look-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
-.top-badge{background:linear-gradient(90deg,#f59e0b,#eab308);color:#0f172a;font-size:11px;font-weight:800;padding:3px 8px;border-radius:8px}
-.look-main{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.look-piece{background:#0f172a;border-radius:10px;padding:6px;text-align:center}
-.look-piece img{width:100%;height:125px;object-fit:cover;border-radius:8px}
-.look-piece span{display:block;font-size:11px;margin-top:4px;color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.alt-strip{margin-top:10px;padding-top:8px;border-top:1px solid #334155}
-.alt-label{font-size:11px;color:var(--mut);margin-bottom:5px}
-.alt-list{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
-.alt-thumb{flex:0 0 56px;border:2px solid transparent;border-radius:8px;background:#0f172a;padding:3px;cursor:pointer;text-align:center}
-.alt-thumb.selected{border-color:var(--pri);background:#1e293b}
-.alt-thumb img{width:46px;height:46px;object-fit:cover;border-radius:6px;display:block;margin:0 auto}
-.alt-thumb span{font-size:9px;color:var(--mut);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}
-.provado-box{margin-top:10px;background:#0f172a;border-radius:10px;padding:8px;text-align:center;border:1px dashed #334155}
-.provado-box img{max-width:100%;max-height:260px;border-radius:8px}
-.modal{position:fixed;inset:0;background:rgba(0,0,0,.8);display:none;align-items:center;justify-content:center;padding:16px;z-index:50;overflow-y:auto}
+.item-title{font-size:12px;font-weight:600;margin-bottom:4px}
+.item-sub{font-size:11px;color:var(--mut)}
+.vers-tag{position:absolute;top:6px;left:6px;background:rgba(15,17,21,.85);color:#a5b4fc;font-size:10px;padding:2px 6px;border-radius:6px;border:1px solid var(--bdr)}
+.del-btn{position:absolute;top:6px;right:6px;background:rgba(239,68,68,.9);color:#fff;border:none;width:24px;height:24px;border-radius:50%;font-size:12px;cursor:pointer}
+.look-card{background:var(--card);border:1px solid var(--bdr);border-radius:14px;padding:12px;margin-bottom:12px}
+.look-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.top-badge{background:linear-gradient(135deg,#f59e0b,#d97706);color:#000;font-size:11px;font-weight:800;padding:2px 8px;border-radius:99px}
+.proved-badge{background:var(--ok);color:#052e16;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px}
+.look-imgs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}
+.look-imgs img{width:100%;height:105px;object-fit:cover;border-radius:8px;border:1px solid var(--bdr);background:#0b0d10}
+.mini-strip{display:flex;gap:6px;overflow-x:auto;padding:6px 0;margin-bottom:6px}
+.mini-opt{width:46px;height:46px;border-radius:8px;border:2px solid var(--bdr);object-fit:cover;cursor:pointer;flex-shrink:0;opacity:.7}
+.mini-opt.sel{border-color:var(--acc);opacity:1;transform:scale(1.04)}
+.proved-preview{width:100%;max-height:260px;object-fit:contain;border-radius:10px;border:1px solid var(--ok);margin-top:8px;background:#0b0d10}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--bdr);display:flex;justify-content:space-around;padding:8px 4px;z-index:30}
+nav button{background:none;border:none;color:var(--mut);font-size:11px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;padding:4px 8px;border-radius:8px}
+nav button.active{color:#fff;background:var(--card2);font-weight:700}
+nav button span.ico{font-size:18px}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.82);z-index:50;align-items:center;justify-content:center;padding:16px}
 .modal.open{display:flex}
-.modal-box{background:var(--card);border:1px solid #334155;border-radius:16px;padding:16px;width:100%;max-width:440px;max-height:90vh;overflow-y:auto}
-.muted{color:var(--mut);font-size:12px}
+.modal-box{background:var(--card);border:1px solid var(--bdr);border-radius:16px;padding:16px;width:100%;max-width:440px;max-height:90vh;overflow-y:auto}
+#alertBanner{display:none;background:#450a0a;border-bottom:1px solid var(--err);color:#fecaca;padding:8px 14px;font-size:12px}
 </style>
 </head>
 <body>
 
-<div id="errBanner" class="err-banner"></div>
+<div id="alertBanner"></div>
 
 <header>
-  <h1>👕 Guarda-Roupa <span class="badge">v22.1</span></h1>
-  <div id="cloudStatus" class="status-pill">💾 Local</div>
+  <h1>👕 Guarda-Roupa <span class="badge">v23</span></h1>
+  <div class="cloud-dot"><span class="dot" id="cloudDot"></span><span id="cloudStatus">Local</span></div>
 </header>
 
-<!-- ABA PEÇAS -->
-<section id="sec-pecas" class="sec active">
-  <div class="card">
-    <div class="row" style="justify-content:space-between">
-      <div>
-        <div style="font-weight:700;font-size:15px">Adicionar Peça</div>
-        <div class="muted">Foto com IA ou cadastro manual</div>
+<div class="container">
+
+  <!-- ABA 1: PEÇAS -->
+  <section id="tab-pecas" class="tab-view active">
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:10px">
+        <h2 style="margin:0">Minhas Peças (<span id="countPecas">0</span>)</h2>
+        <div class="row">
+          <label class="btn sm" style="margin:0;cursor:pointer">📷 Foto + IA<input type="file" id="inpFotoPeca" accept="image/*" hidden></label>
+          <button class="btn sec sm" id="btnManualPeca">+ Manual</button>
+        </div>
       </div>
+      <div class="chips" id="filtroCat">
+        <div class="chip on" data-cat="todas">Todas</div>
+        <div class="chip" data-cat="cima">Cima</div>
+        <div class="chip" data-cat="baixo">Baixo</div>
+        <div class="chip" data-cat="calcado">Calçados</div>
+        <div class="chip" data-cat="terceira">3ª Peça</div>
+        <div class="chip" data-cat="acessorio">Acessórios</div>
+      </div>
+      <div class="grid" id="gridPecas"></div>
+    </div>
+  </section>
+
+  <!-- ABA 2: LOOKS -->
+  <section id="tab-looks" class="tab-view">
+    <div class="card">
+      <h2>Gerador Inteligente</h2>
+      <label>Período</label>
+      <div class="chips" id="grpPeriodo">
+        <div class="chip on" data-v="dia">☀️ Dia</div>
+        <div class="chip" data-v="noite">🌙 Noite</div>
+      </div>
+      <label>Clima / Ocasião</label>
+      <div class="chips" id="grpClima">
+        <div class="chip on" data-v="calor">🔥 Calor</div>
+        <div class="chip" data-v="praia">🏖️ Praia</div>
+        <div class="chip" data-v="frio">❄️ Frio</div>
+      </div>
+      <label>🔒 Peça obrigatória</label>
+      <select id="selObrigatoria"><option value="">Todas as peças</option></select>
+      <button class="btn" style="width:100%" id="btnGerarLooks">✨ Gerar Combinações</button>
+    </div>
+    <div id="listaLooks"></div>
+    <button class="btn sec" style="width:100%;display:none" id="btnMaisLooks">➕ Mostrar mais combinações</button>
+  </section>
+
+  <!-- ABA 3: MALA -->
+  <section id="tab-mala" class="tab-view">
+    <div class="card">
+      <h2>🎒 Planejador de Mala</h2>
+      <label>Quantos dias de viagem?</label>
+      <input type="number" id="malaDias" value="4" min="1" max="30">
+      <label>Destino (pode marcar 2 ou mais)</label>
+      <div class="chips" id="malaDestinos">
+        <div class="chip on" data-v="praia">🏖️ Praia / Litoral</div>
+        <div class="chip" data-v="cidade">🏙️ Cidade (Calor)</div>
+        <div class="chip on" data-v="misto">✨ Misto / Noite</div>
+        <div class="chip" data-v="frio">❄️ Frio / Serra</div>
+      </div>
+      <button class="btn" style="width:100%" id="btnGerarMala">🎒 Montar Lista da Mala</button>
+    </div>
+    <div id="resMala"></div>
+  </section>
+
+  <!-- ABA 4: COMPRAR? -->
+  <section id="tab-comprar" class="tab-view">
+    <div class="card">
+      <h2>🛍️ Simulador: Vale a pena comprar?</h2>
+      <p style="font-size:12px;color:var(--mut);margin-bottom:10px">Envie o print de uma roupa de loja antes de comprar para ver quantos looks novos ela desbloqueia com seu armário.</p>
+      <label class="btn" style="width:100%;margin:0;cursor:pointer">📸 Analisar Print de Loja<input type="file" id="inpComprar" accept="image/*" hidden></label>
+    </div>
+    <div id="resComprar"></div>
+  </section>
+
+  <!-- ABA 5: PERFIL & IA -->
+  <section id="tab-perfil" class="tab-view">
+    <div class="card">
+      <h2>👤 Minha Foto Base (Provador)</h2>
+      <p style="font-size:12px;color:var(--mut);margin-bottom:8px">Sua foto de corpo inteiro usada para montar os looks no Gemini.</p>
+      <img id="imgBasePreview" style="width:120px;height:160px;object-fit:cover;border-radius:10px;border:1px solid var(--bdr);display:none;margin-bottom:8px">
+      <label class="btn sec sm" style="cursor:pointer">📷 Escolher Foto Base<input type="file" id="inpFotoBase" accept="image/*" hidden></label>
+    </div>
+
+    <div class="card">
+      <h2>🤖 Chave API Gemini (Gratuita)</h2>
+      <input type="password" id="inpGeminiKey" placeholder="AIzaSy...">
       <div class="row">
-        <label class="btn btn-sm" style="margin:0;cursor:pointer">
-          📸 Foto IA
-          <input type="file" id="inpFotoIA" accept="image/*" style="display:none">
-        </label>
-        <button type="button" class="btn btn-sec btn-sm" id="btnManual">+ Manual</button>
+        <button class="btn sm" id="btnSalvarKey">Salvar Chave</button>
+        <button class="btn sec sm" id="btnTestarKey">Testar Chave</button>
       </div>
-    </div>
-    <div id="iaLoading" class="muted" style="margin-top:8px;display:none">⏳ Analisando peça com Gemini...</div>
-  </div>
-
-  <div class="chips" id="filtroCatPecas">
-    <button type="button" class="chip on" data-cat="todas">Todas</button>
-    <button type="button" class="chip" data-cat="cima">Cima</button>
-    <button type="button" class="chip" data-cat="baixo">Baixo</button>
-    <button type="button" class="chip" data-cat="calcado">Calçados</button>
-    <button type="button" class="chip" data-cat="terceira">3ª Peça</button>
-    <button type="button" class="chip" data-cat="acessorio">Acessórios</button>
-  </div>
-
-  <div id="gridPecas" class="grid"></div>
-</section>
-
-<!-- ABA LOOKS -->
-<section id="sec-looks" class="sec">
-  <div class="card">
-    <div class="row" style="justify-content:space-between">
-      <div style="font-weight:700;font-size:15px">Gerador de Combinações</div>
-      <span id="contadorLooks" class="badge">0 bases</span>
+      <p id="statusKey" style="font-size:12px;color:var(--mut);margin-top:6px"></p>
     </div>
 
-    <label>Período</label>
-    <div class="chips" id="filtroPeriodo">
-      <button type="button" class="chip on" data-v="todos">Todos</button>
-      <button type="button" class="chip" data-v="dia">☀️ Dia</button>
-      <button type="button" class="chip" data-v="noite">🌙 Noite</button>
+    <div class="card">
+      <h2>☁️ Nuvem Firebase</h2>
+      <label>Firebase Web API Key (opcional se já salvo)</label>
+      <input type="text" id="inpFbKey" placeholder="Cole sua apiKey do Firebase aqui...">
+      <div class="row">
+        <button class="btn ok sm" id="btnLoginGoogle">Entrar com Google</button>
+        <button class="btn sec sm" id="btnSyncNuvem">🔄 Recarregar Nuvem</button>
+        <button class="btn err sm" id="btnLogout">Sair</button>
+      </div>
+      <p id="statusCloud" style="font-size:12px;color:var(--mut);margin-top:6px"></p>
     </div>
+  </section>
 
-    <label>Clima / Ocasião</label>
-    <div class="chips" id="filtroClima">
-      <button type="button" class="chip on" data-v="todos">Todos</button>
-      <button type="button" class="chip" data-v="calor">🔥 Calor</button>
-      <button type="button" class="chip" data-v="praia">🏖️ Praia</button>
-      <button type="button" class="chip" data-v="frio">❄️ Frio</button>
-    </div>
+</div>
 
-    <label>🔒 Peça obrigatória</label>
-    <select id="selPecaObrigatoria">
-      <option value="">Todas as peças</option>
-    </select>
-
-    <div class="row" style="margin-top:12px">
-      <button type="button" class="btn" id="btnGerarLooks" style="flex:1">✨ Atualizar Combinações</button>
-    </div>
-  </div>
-
-  <div id="listaLooks"></div>
-  <button type="button" class="btn btn-sec" id="btnMostrarMais" style="width:100%;display:none;margin-bottom:16px">➕ Mostrar mais combinações</button>
-</section>
-
-<!-- ABA MALA -->
-<section id="sec-mala" class="sec">
-  <div class="card">
-    <div style="font-weight:700;font-size:15px">🎒 Planejador de Mala de Viagem</div>
-    <div class="muted">Selecione um ou mais destinos para equilibrar as peças</div>
-
-    <label>Quantos dias de viagem?</label>
-    <input type="number" id="malaDias" value="3" min="1" max="30">
-
-    <label>Destino / Clima (pode marcar mais de um)</label>
-    <div class="chips" id="malaDestinos">
-      <button type="button" class="chip on" data-v="praia">🏖️ Praia / Litoral</button>
-      <button type="button" class="chip" data-v="cidade">🏙️ Cidade (Calor)</button>
-      <button type="button" class="chip on" data-v="misto">✨ Misto / Noite</button>
-      <button type="button" class="chip" data-v="frio">❄️ Frio / Serra</button>
-    </div>
-
-    <button type="button" class="btn" id="btnGerarMala" style="width:100%;margin-top:14px">🧳 Montar Lista da Mala</button>
-  </div>
-
-  <div id="resultadoMala"></div>
-</section>
-
-<!-- ABA COMPRAR? -->
-<section id="sec-comprar" class="sec">
-  <div class="card">
-    <div style="font-weight:700;font-size:15px">🛍️ Simulador de Compra</div>
-    <div class="muted">Suba o print de uma roupa de loja antes de comprar para ver quantos looks ela desbloqueia</div>
-    <label class="btn" style="margin-top:12px;width:100%;cursor:pointer">
-      📷 Analisar Print de Loja
-      <input type="file" id="inpComprar" accept="image/*" style="display:none">
-    </label>
-    <div id="comprarLoading" class="muted" style="margin-top:8px;display:none">⏳ Simulando combinações com seu armário...</div>
-  </div>
-  <div id="resultadoComprar"></div>
-</section>
-
-<!-- ABA PERFIL -->
-<section id="sec-perfil" class="sec">
-  <div class="card">
-    <div style="font-weight:700;font-size:15px">☁️ Sincronização na Nuvem (Firebase)</div>
-    <div id="userInfo" class="muted" style="margin-top:6px">Não conectado. Entre com sua conta Google para puxar suas roupas salvas.</div>
-    <div class="row" style="margin-top:10px">
-      <button type="button" class="btn" id="btnLoginGoogle">Entrar com Google</button>
-      <button type="button" class="btn btn-sec" id="btnLogoutGoogle" style="display:none">Sair</button>
-      <button type="button" class="btn btn-sec" id="btnForcarSync" style="display:none">🔄 Recarregar Nuvem</button>
-    </div>
-  </div>
-
-  <div class="card">
-    <div style="font-weight:700;font-size:15px">🤖 Chave API do Google Gemini</div>
-    <div class="muted">Usada para identificar peças e simular compras</div>
-    <label>Cole sua API Key (AIza...)</label>
-    <input type="password" id="inpApiKey" placeholder="AIzaSy...">
-    <div class="row" style="margin-top:10px">
-      <button type="button" class="btn" id="btnSalvarKey">Salvar Chave</button>
-      <button type="button" class="btn btn-sec" id="btnTestarKey">Testar Chave</button>
-    </div>
-    <div id="statusApiKey" class="muted" style="margin-top:8px"></div>
-  </div>
-
-  <div class="card">
-    <div style="font-weight:700;font-size:15px">🧍 Sua Foto Base (Provador Virtual)</div>
-    <div class="muted">Foto de corpo inteiro usada ao enviar looks para o Gemini</div>
-    <label class="btn btn-sec" style="margin-top:10px;cursor:pointer">
-      📸 Escolher Foto Base
-      <input type="file" id="inpFotoBase" accept="image/*" style="display:none">
-    </label>
-    <div id="previewFotoBase" style="margin-top:10px;text-align:center"></div>
-  </div>
-</section>
-
-<!-- MODAL CADASTRO / EDIÇÃO PEÇA -->
-<div id="modalPeca" class="modal">
+<!-- MODAL DE CADASTRO / EDIÇÃO DE PEÇA -->
+<div class="modal" id="modalPeca">
   <div class="modal-box">
-    <div class="row" style="justify-content:space-between;margin-bottom:8px">
-      <strong style="font-size:16px">Confirmar Peça</strong>
-      <button type="button" class="btn btn-sec btn-sm" id="btnFecharModal">✕</button>
-    </div>
-    <div style="text-align:center;margin-bottom:8px">
-      <img id="modImg" src="" style="max-height:150px;border-radius:10px;display:none;margin:0 auto">
-      <label class="btn btn-sec btn-sm" style="margin-top:6px;cursor:pointer">
-        Trocar / Escolher Foto
-        <input type="file" id="modFile" accept="image/*" style="display:none">
-      </label>
-    </div>
-    <label>Nome da Peça</label>
-    <input type="text" id="modNome" placeholder="Ex: Camiseta Oversized Preta">
+    <h2 style="margin-bottom:10px">Confirmar Peça</h2>
+    <img id="modImg" style="width:100%;max-height:180px;object-fit:contain;border-radius:10px;background:#0b0d10;margin-bottom:8px">
+    <label>Nome da peça</label>
+    <input type="text" id="modNome" placeholder="Ex: Camiseta Oversized Off-White">
     <label>Categoria</label>
     <select id="modCat">
       <option value="cima">Parte de cima</option>
       <option value="baixo">Parte de baixo</option>
       <option value="calcado">Calçado</option>
       <option value="terceira">3ª Peça (Jaqueta/Moletom)</option>
-      <option value="acessorio">Acessório (Boné/Relógio/Óculos)</option>
+      <option value="acessorio">Acessório</option>
     </select>
     <label>Subtipo</label>
-    <select id="modSubtipo">
-      <option value="camiseta_oversized">Camiseta Oversized</option>
-      <option value="camiseta_regular">Camiseta Regular</option>
-      <option value="camisa">Camisa / Polo</option>
-      <option value="moletom">Moletom / Suéter</option>
-      <option value="jaqueta">Jaqueta / Corta-vento</option>
-      <option value="calca_cargo">Calça Cargo</option>
-      <option value="calca_jeans">Calça Jeans / Sarja</option>
-      <option value="calca_moletom">Calça Moletom / Jogger</option>
-      <option value="bermuda">Bermuda Casual</option>
-      <option value="bermuda_agua">Bermuda de água</option>
-      <option value="tenis_casual">Tênis Casual / Skate</option>
-      <option value="tenis_esportivo">Tênis Esportivo</option>
-      <option value="chinelo">Chinelo / Sandália</option>
-      <option value="acessorio">Acessório Geral</option>
+    <select id="modSub">
+      <option value="Camiseta oversized">Camiseta oversized</option>
+      <option value="Camiseta básica">Camiseta básica</option>
+      <option value="Camisa">Camisa</option>
+      <option value="Calça cargo">Calça cargo</option>
+      <option value="Calça jeans">Calça jeans</option>
+      <option value="Bermuda casual">Bermuda casual</option>
+      <option value="Bermuda de água">Bermuda de água</option>
+      <option value="Tênis casual">Tênis casual</option>
+      <option value="Tênis skate">Tênis skate</option>
+      <option value="Chinelo / Sandália">Chinelo / Sandália</option>
+      <option value="Jaqueta / Sobreposição">Jaqueta / Sobreposição</option>
+      <option value="Boné / Óculos / Relógio">Boné / Óculos / Relógio</option>
     </select>
-    <label>Cor Principal</label>
-    <input type="text" id="modCor" placeholder="Ex: Preto, Branco, Verde Musgo, Jeans">
-    <label>Estilo</label>
-    <select id="modEstilo">
-      <option value="streetwear">Streetwear / Oversized</option>
-      <option value="casual">Casual</option>
-      <option value="alinhado">Esporte Fino / Alinhado</option>
-      <option value="praia">Praia / Lazer</option>
-      <option value="esportivo">Esportivo / Treino</option>
-    </select>
-    <div class="row" style="margin-top:14px">
-      <button type="button" class="btn btn-ok" id="btnSalvarPeca" style="flex:1">💾 Salvar Peça</button>
+    <label>Cor principal</label>
+    <input type="text" id="modCor" placeholder="Ex: Preto, Off-white, Verde musgo">
+    <div class="row" style="margin-top:10px;justify-content:flex-end">
+      <button class="btn sec" id="btnModCancelar">Cancelar</button>
+      <button class="btn ok" id="btnModSalvar">Salvar Peça</button>
     </div>
   </div>
 </div>
 
-<input type="file" id="inpAnexarProvado" accept="image/*" style="display:none">
-
 <nav>
-  <button type="button" class="active" data-tab="pecas"><span class="ico">👕</span>Peças</button>
-  <button type="button" data-tab="looks"><span class="ico">✨</span>Looks</button>
-  <button type="button" data-tab="mala"><span class="ico">🎒</span>Mala</button>
-  <button type="button" data-tab="comprar"><span class="ico">🛍️</span>Comprar?</button>
-  <button type="button" data-tab="perfil"><span class="ico">👤</span>Perfil</button>
+  <button class="active" data-tab="pecas"><span class="ico">👕</span>Peças</button>
+  <button data-tab="looks"><span class="ico">✨</span>Looks</button>
+  <button data-tab="mala"><span class="ico">🎒</span>Mala</button>
+  <button data-tab="comprar"><span class="ico">🛍️</span>Comprar?</button>
+  <button data-tab="perfil"><span class="ico">👤</span>Perfil</button>
 </nav>
+
+<script>
+// 1. NAVEGAÇÃO INDEPENDENTE (GARANTE QUE TODAS AS ABAS E CHIPS FUNCIONAM SEMPRE)
+document.querySelectorAll('nav button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-view').forEach(v => v.classList.remove('active'));
+    btn.classList.add('active');
+    const target = document.getElementById('tab-' + btn.dataset.tab);
+    if (target) target.classList.add('active');
+    if (btn.dataset.tab === 'looks' && window.atualizarSelectObrigatoria) window.atualizarSelectObrigatoria();
+  });
+});
+
+function setupSingleChips(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.querySelectorAll('.chip').forEach(c => {
+    c.addEventListener('click', () => {
+      el.querySelectorAll('.chip').forEach(x => x.classList.remove('on'));
+      c.classList.add('on');
+    });
+  });
+}
+setupSingleChips('grpPeriodo');
+setupSingleChips('grpClima');
+
+document.querySelectorAll('#malaDestinos .chip').forEach(c => {
+  c.addEventListener('click', () => c.classList.toggle('on'));
+});
+
+document.querySelectorAll('#filtroCat .chip').forEach(c => {
+  c.addEventListener('click', () => {
+    document.querySelectorAll('#filtroCat .chip').forEach(x => x.classList.remove('on'));
+    c.classList.add('on');
+    if (window.renderPecas) window.renderPecas();
+  });
+});
+</script>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, collection, doc, setDoc, getDocs, deleteDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, collection, doc, setDoc, deleteDoc, getDocs, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const $ = id => document.getElementById(id);
-function showErr(msg) {
-  const b = $("errBanner");
-  b.textContent = "⚠️ " + msg;
-  b.style.display = "block";
-}
-window.addEventListener("error", e => showErr(e.message));
+const showAlert = msg => { const b = $('alertBanner'); b.textContent = msg; b.style.display = 'block'; };
 
-// Estado global
 let state = {
-  pecas: JSON.parse(localStorage.getItem("gr_pecas") || "[]"),
-  provados: JSON.parse(localStorage.getItem("gr_provados") || "{}"),
-  usados: JSON.parse(localStorage.getItem("gr_usados") || "{}"),
-  fotoBase: localStorage.getItem("gr_fotobase") || "",
-  apiKey: localStorage.getItem("gr_apikey") || "",
-  user: null,
-  catFiltro: "todas",
-  periodo: "todos",
-  clima: "todos",
-  looksGerados: [],
-  looksVisiveis: 5,
-  anexandoComboKey: null,
-  modalImgData: ""
+  pecas: JSON.parse(localStorage.getItem('gr_pecas') || '[]'),
+  proved: JSON.parse(localStorage.getItem('gr_proved') || '{}'),
+  used: JSON.parse(localStorage.getItem('gr_used') || '{}'),
+  baseImg: localStorage.getItem('gr_base') || '',
+  geminiKey: localStorage.getItem('gr_gemini') || '',
+  fbKey: localStorage.getItem('gr_fbkey') || ''
 };
 
-// Navegação imediata
-document.querySelectorAll("nav button").forEach(btn => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
-    document.querySelectorAll(".sec").forEach(s => s.classList.remove("active"));
-    btn.classList.add("active");
-    const tab = btn.dataset.tab;
-    $("sec-" + tab).classList.add("active");
-    if (tab === "looks") {
-      atualizarSelectObrigatoria();
-      gerarLooks();
-    }
-  });
-});
+$('inpGeminiKey').value = state.geminiKey;
+$('inpFbKey').value = state.fbKey;
+if (state.baseImg) { $('imgBasePreview').src = state.baseImg; $('imgBasePreview').style.display = 'block'; }
 
-// Chips genéricos
-function bindChips(containerId, single, cb) {
-  const el = $(containerId);
-  if (!el) return;
-  el.querySelectorAll(".chip").forEach(ch => {
-    ch.addEventListener("click", () => {
-      if (single) {
-        el.querySelectorAll(".chip").forEach(c => c.classList.remove("on"));
-        ch.classList.add("on");
-      } else {
-        ch.classList.toggle("on");
-        if (!el.querySelector(".chip.on")) ch.classList.add("on");
-      }
-      if (cb) cb(ch.dataset.v);
-    });
-  });
-}
-
-bindChips("filtroCatPecas", true, v => {
-  state.catFiltro = v;
-  renderPecas();
-});
-bindChips("filtroPeriodo", true, v => {
-  state.periodo = v;
-  gerarLooks();
-});
-bindChips("filtroClima", true, v => {
-  state.clima = v;
-  gerarLooks();
-});
-bindChips("malaDestinos", false, null);
-
-// Firebase Config
-const firebaseConfig = {
-  apiKey: "AIzaSyDummyKeyReplaceIfNeeded",
-  authDomain: "guarda-roupa-e6716.firebaseapp.com",
-  projectId: "guarda-roupa-e6716",
-  storageBucket: "guarda-roupa-e6716.appspot.com",
-  messagingSenderId: "847392817263",
-  appId: "1:847392817263:web:7a8b9c0d1e2f3a4b5c6d7e"
+const saveLocal = () => {
+  localStorage.setItem('gr_pecas', JSON.stringify(state.pecas));
+  localStorage.setItem('gr_proved', JSON.stringify(state.proved));
+  localStorage.setItem('gr_used', JSON.stringify(state.used));
+  if (state.baseImg) localStorage.setItem('gr_base', state.baseImg);
+  localStorage.setItem('gr_gemini', state.geminiKey);
+  localStorage.setItem('gr_fbkey', state.fbKey);
 };
 
-let auth = null, db = null;
-try {
-  const app = initializeApp(firebaseConfig);
-  auth = getAuth(app);
-  db = getFirestore(app);
-} catch (err) {
-  console.warn("Firebase init:", err);
-}
-
-// Persistência Local + Nuvem
-function saveLocal() {
-  try {
-    localStorage.setItem("gr_pecas", JSON.stringify(state.pecas));
-    localStorage.setItem("gr_provados", JSON.stringify(state.provados));
-    localStorage.setItem("gr_usados", JSON.stringify(state.usados));
-    if (state.fotoBase) localStorage.setItem("gr_fotobase", state.fotoBase);
-  } catch (e) {
-    console.warn("LocalStorage cheio:", e);
-  }
-}
-
-async function syncFromCloud() {
-  if (!db || !state.user) return;
-  try {
-    $("cloudStatus").textContent = "⏳ Sincronizando...";
-    const uid = state.user.uid;
-    const snap = await getDocs(collection(db, "users", uid, "pecas"));
-    const nuvemPecas = [];
-    snap.forEach(d => nuvemPecas.push({ id: d.id, ...d.data() }));
-    if (nuvemPecas.length > 0) {
-      state.pecas = nuvemPecas;
-    } else if (state.pecas.length > 0) {
-      for (const p of state.pecas) {
-        await setDoc(doc(db, "users", uid, "pecas", p.id), p);
-      }
-    }
-    const metaSnap = await getDoc(doc(db, "users", uid, "meta", "dados"));
-    if (metaSnap.exists()) {
-      const m = metaSnap.data();
-      if (m.provados) state.provados = { ...state.provados, ...m.provados };
-      if (m.usados) state.usados = { ...state.usados, ...m.usados };
-      if (m.fotoBase) state.fotoBase = m.fotoBase;
-    }
-    saveLocal();
-    renderPecas();
-    renderFotoBase();
-    $("cloudStatus").textContent = "☁️ Nuvem (" + state.pecas.length + ")";
-  } catch (e) {
-    $("cloudStatus").textContent = "⚠️ Erro Nuvem";
-    showErr("Falha ao ler Firestore: " + e.message);
-  }
-}
-
-async function savePecaCloud(peca) {
-  if (!db || !state.user) return;
-  try {
-    await setDoc(doc(db, "users", state.user.uid, "pecas", peca.id), peca);
-  } catch (e) {
-    showErr("Erro ao salvar na nuvem: " + e.message);
-  }
-}
-
-async function delPecaCloud(id) {
-  if (!db || !state.user) return;
-  try {
-    await deleteDoc(doc(db, "users", state.user.uid, "pecas", id));
-  } catch (e) {}
-}
-
-async function saveMetaCloud() {
-  if (!db || !state.user) return;
-  try {
-    await setDoc(doc(db, "users", state.user.uid, "meta", "dados"), {
-      provados: state.provados,
-      usados: state.usados,
-      fotoBase: state.fotoBase
-    }, { merge: true });
-  } catch (e) {}
-}
-
-if (auth) {
-  onAuthStateChanged(auth, async user => {
-    state.user = user;
-    if (user) {
-      $("userInfo").textContent = "Conectado como: " + (user.email || user.displayName);
-      $("btnLoginGoogle").style.display = "none";
-      $("btnLogoutGoogle").style.display = "inline-flex";
-      $("btnForcarSync").style.display = "inline-flex";
-      await syncFromCloud();
-    } else {
-      $("userInfo").textContent = "Não conectado. Entre com sua conta Google para puxar suas roupas salvas.";
-      $("btnLoginGoogle").style.display = "inline-flex";
-      $("btnLogoutGoogle").style.display = "none";
-      $("btnForcarSync").style.display = "none";
-      $("cloudStatus").textContent = "💾 Local";
-    }
-  });
-}
-
-$("btnLoginGoogle").addEventListener("click", async () => {
-  if (!auth) return showErr("Firebase Auth não inicializado.");
-  try {
-    const provider = new GoogleAuthProvider();
-    await signInWithPopup(auth, provider);
-  } catch (e) {
-    showErr("Erro no login Google: " + e.message);
-  }
-});
-
-$("btnLogoutGoogle").addEventListener("click", async () => {
-  if (auth) await signOut(auth);
-});
-
-$("btnForcarSync").addEventListener("click", syncFromCloud);
-
-// API Key Gemini
-$("inpApiKey").value = state.apiKey;
-$("btnSalvarKey").addEventListener("click", () => {
-  state.apiKey = $("inpApiKey").value.trim();
-  localStorage.setItem("gr_apikey", state.apiKey);
-  $("statusApiKey").textContent = "✅ Chave salva no navegador!";
-  $("statusApiKey").style.color = "var(--ok)";
-});
-
-async function callGemini(promptText, base64Img = null) {
-  const key = (state.apiKey || $("inpApiKey").value).trim();
-  if (!key) throw new Error("Cole e salve sua Gemini API Key na aba Perfil primeiro.");
-  const models = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
-  const parts = [{ text: promptText }];
-  if (base64Img) {
-    const clean = base64Img.split(",")[1] || base64Img;
-    parts.push({ inline_data: { mime_type: "image/jpeg", data: clean } });
-  }
-  let lastErr = "";
-  for (const m of models) {
-    try {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`;
-      const res = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ contents: [{ parts }] })
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        lastErr = data?.error?.message || `HTTP ${res.status}`;
-        continue;
-      }
-      const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (txt) return txt;
-    } catch (e) {
-      lastErr = e.message;
-    }
-  }
-  throw new Error(lastErr || "Nenhum modelo Gemini respondeu.");
-}
-
-$("btnTestarKey").addEventListener("click", async () => {
-  $("statusApiKey").textContent = "⏳ Testando conexão com Gemini...";
-  $("statusApiKey").style.color = "var(--mut)";
-  try {
-    const resp = await callGemini("Responda apenas: OK");
-    $("statusApiKey").textContent = "✅ Chave funcionando perfeitamente! (" + resp.trim() + ")";
-    $("statusApiKey").style.color = "var(--ok)";
-  } catch (e) {
-    $("statusApiKey").textContent = "❌ Erro: " + e.message;
-    $("statusApiKey").style.color = "var(--err)";
-  }
-});
-
-// Compressão de imagem
-function compressImage(file, maxW = 520) {
-  return new Promise((resolve, reject) => {
+// COMPRESSÃO DE IMAGEM
+function compressImg(file, maxW = 640) {
+  return new Promise(res => {
     const reader = new FileReader();
-    reader.onload = ev => {
+    reader.onload = e => {
       const img = new Image();
       img.onload = () => {
-        const canvas = document.createElement("canvas");
-        let w = img.width, h = img.height;
-        if (w > maxW) {
-          h = Math.round((h * maxW) / w);
-          w = maxW;
-        }
-        canvas.width = w;
-        canvas.height = h;
-        canvas.getContext("2d").drawImage(img, 0, 0, w, h);
-        resolve(canvas.toDataURL("image/jpeg", 0.78));
+        const c = document.createElement('canvas');
+        const scale = Math.min(1, maxW / img.width);
+        c.width = img.width * scale;
+        c.height = img.height * scale;
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        res(c.toDataURL('image/jpeg', 0.78));
       };
-      img.onerror = reject;
-      img.src = ev.target.result;
+      img.src = e.target.result;
     };
-    reader.onerror = reject;
     reader.readAsDataURL(file);
   });
 }
 
-// Foto Base
-function renderFotoBase() {
-  const box = $("previewFotoBase");
-  if (state.fotoBase) {
-    box.innerHTML = `<img src="${state.fotoBase}" style="max-height:180px;border-radius:10px;border:1px solid #334155">`;
-  } else {
-    box.innerHTML = `<div class="muted">Nenhuma foto base salva.</div>`;
+// GEMINI VISION HELPER
+async function callGeminiVision(base64Data, promptText) {
+  const key = state.geminiKey.trim();
+  if (!key) throw new Error('Cole sua API Key do Gemini na aba Perfil.');
+  const models = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
+  const b64 = base64Data.split(',')[1];
+  let lastErr = '';
+  for (const m of models) {
+    try {
+      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent?key=' + encodeURIComponent(key), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: promptText }, { inline_data: { mime_type: 'image/jpeg', data: b64 } }] }]
+        })
+      });
+      const d = await r.json();
+      if (r.ok && d.candidates?.[0]?.content?.parts?.[0]?.text) {
+        return d.candidates[0].content.parts[0].text;
+      }
+      lastErr = d.error?.message || ('HTTP ' + r.status);
+    } catch (e) { lastErr = e.message; }
   }
+  throw new Error(lastErr || 'Falha na API Gemini');
 }
-renderFotoBase();
 
-$("inpFotoBase").addEventListener("change", async e => {
-  const f = e.target.files[0];
-  if (!f) return;
-  state.fotoBase = await compressImage(f, 640);
+$('btnSalvarKey').onclick = () => {
+  state.geminiKey = $('inpGeminiKey').value.trim();
   saveLocal();
-  await saveMetaCloud();
-  renderFotoBase();
-});
+  $('statusKey').textContent = '✅ Chave salva!';
+};
 
-// Cadastro de Peças (IA + Manual)
-function openModalPeca(data = {}) {
-  state.modalImgData = data.img || "";
-  if (state.modalImgData) {
-    $("modImg").src = state.modalImgData;
-    $("modImg").style.display = "block";
-  } else {
-    $("modImg").style.display = "none";
-  }
-  $("modNome").value = data.nome || "";
-  $("modCat").value = data.cat || "cima";
-  $("modSubtipo").value = data.subtipo || "camiseta_oversized";
-  $("modCor").value = data.cor || "";
-  $("modEstilo").value = data.estilo || "streetwear";
-  $("modalPeca").classList.add("open");
-}
-
-$("btnManual").addEventListener("click", () => openModalPeca());
-$("btnFecharModal").addEventListener("click", () => $("modalPeca").classList.remove("open"));
-
-$("modFile").addEventListener("change", async e => {
-  const f = e.target.files[0];
-  if (!f) return;
-  state.modalImgData = await compressImage(f, 500);
-  $("modImg").src = state.modalImgData;
-  $("modImg").style.display = "block";
-});
-
-$("inpFotoIA").addEventListener("change", async e => {
-  const f = e.target.files[0];
-  if (!f) return;
-  $("iaLoading").style.display = "block";
+$('btnTestarKey').onclick = async () => {
+  state.geminiKey = $('inpGeminiKey').value.trim();
+  saveLocal();
+  if (!state.geminiKey) { $('statusKey').textContent = '⚠️ Cole a chave primeiro.'; return; }
+  $('statusKey').textContent = '⏳ Testando conexão...';
   try {
-    const b64 = await compressImage(f, 500);
-    const prompt = `Analise esta peça de roupa/calçado/acessório e responda APENAS um JSON válido sem markdown neste formato exato:
-{"nome":"Nome curto e descritivo","cat":"cima|baixo|calcado|terceira|acessorio","subtipo":"camiseta_oversized|camiseta_regular|camisa|moletom|jaqueta|calca_cargo|calca_jeans|calca_moletom|bermuda|bermuda_agua|tenis_casual|tenis_esportivo|chinelo|acessorio","cor":"Cor principal","estilo":"streetwear|casual|alinhado|praia|esportivo"}`;
-    const raw = await callGemini(prompt, b64);
-    const jsonStr = raw.replace(/```json|```/g, "").trim();
-    const parsed = JSON.parse(jsonStr);
-    openModalPeca({ ...parsed, img: b64 });
-  } catch (err) {
-    alert("IA indisponível no momento (" + err.message + "). Abrindo preenchimento manual com sua foto.");
-    const b64 = await compressImage(f, 500);
-    openModalPeca({ img: b64 });
-  } finally {
-    $("iaLoading").style.display = "none";
-    e.target.value = "";
-  }
-});
+    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?key=' + encodeURIComponent(state.geminiKey));
+    const d = await r.json();
+    if (r.ok && d.models) $('statusKey').textContent = '✅ Chave válida! (' + d.models.length + ' modelos disponíveis)';
+    else $('statusKey').textContent = '❌ Erro: ' + (d.error?.message || r.status);
+  } catch (e) { $('statusKey').textContent = '❌ Falha de rede: ' + e.message; }
+};
 
-$("btnSalvarPeca").addEventListener("click", async () => {
-  const nome = $("modNome").value.trim();
-  if (!nome) return alert("Digite um nome para a peça.");
-  const nova = {
-    id: "p_" + Date.now(),
-    nome,
-    cat: $("modCat").value,
-    subtipo: $("modSubtipo").value,
-    cor: $("modCor").value.trim() || "Neutro",
-    estilo: $("modEstilo").value,
-    img: state.modalImgData || ""
-  };
-  state.pecas.unshift(nova);
+// FIREBASE OPCIONAL / CONECTÁVEL
+let auth = null, db = null, currentUser = null;
+function initFb() {
+  const apiKey = state.fbKey.trim();
+  if (!apiKey) { $('statusCloud').textContent = 'Cole sua Firebase Web API Key acima para sincronizar na nuvem.'; return; }
+  try {
+    const app = initializeApp({
+      apiKey: apiKey,
+      authDomain: "guarda-roupa-e6716.firebaseapp.com",
+      projectId: "guarda-roupa-e6716",
+      storageBucket: "guarda-roupa-e6716.firebasestorage.app",
+      appId: "1:000000000000:web:000000000000"
+    });
+    auth = getAuth(app);
+    db = getFirestore(app);
+    onAuthStateChanged(auth, async user => {
+      currentUser = user;
+      if (user) {
+        $('cloudDot').classList.add('on');
+        $('cloudStatus').textContent = 'Nuvem ON';
+        $('statusCloud').textContent = '✅ Conectado: ' + user.email;
+        await syncFromCloud();
+      } else {
+        $('cloudDot').classList.remove('on');
+        $('cloudStatus').textContent = 'Local';
+        $('statusCloud').textContent = 'Desconectado da nuvem.';
+      }
+    });
+  } catch (e) { $('statusCloud').textContent = '⚠️ Erro Firebase: ' + e.message; }
+}
+initFb();
+
+async function syncFromCloud() {
+  if (!db || !currentUser) return;
+  try {
+    const snap = await getDocs(collection(db, 'users', currentUser.uid, 'pecas'));
+    const cloudPecas = [];
+    snap.forEach(d => cloudPecas.push(d.data()));
+    if (cloudPecas.length > 0) {
+      const map = new Map(state.pecas.map(p => [p.id, p]));
+      cloudPecas.forEach(p => map.set(p.id, p));
+      state.pecas = Array.from(map.values());
+    }
+    const metaSnap = await getDoc(doc(db, 'users', currentUser.uid, 'meta', 'dados'));
+    if (metaSnap.exists()) {
+      const m = metaSnap.data();
+      if (m.baseImg) { state.baseImg = m.baseImg; $('imgBasePreview').src = m.baseImg; $('imgBasePreview').style.display = 'block'; }
+      if (m.proved) state.proved = { ...state.proved, ...m.proved };
+      if (m.used) state.used = { ...state.used, ...m.used };
+    }
+    saveLocal();
+    renderPecas();
+    atualizarSelectObrigatoria();
+  } catch (e) { $('statusCloud').textContent = '⚠️ Erro ao ler nuvem: ' + e.message; }
+}
+
+async function savePecaCloud(peca) {
+  if (!db || !currentUser) return;
+  try { await setDoc(doc(db, 'users', currentUser.uid, 'pecas', peca.id), peca); } catch (e) {}
+}
+async function saveMetaCloud() {
+  if (!db || !currentUser) return;
+  try { await setDoc(doc(db, 'users', currentUser.uid, 'meta', 'dados'), { baseImg: state.baseImg, proved: state.proved, used: state.used }); } catch (e) {}
+}
+
+$('btnLoginGoogle').onclick = async () => {
+  state.fbKey = $('inpFbKey').value.trim();
   saveLocal();
-  $("modalPeca").classList.remove("open");
-  renderPecas();
-  await savePecaCloud(nova);
-});
+  if (!auth) initFb();
+  if (!auth) return;
+  try { await signInWithPopup(auth, new GoogleAuthProvider()); } catch (e) { $('statusCloud').textContent = '❌ Erro login: ' + e.message; }
+};
+$('btnSyncNuvem').onclick = () => syncFromCloud();
+$('btnLogout').onclick = async () => { if (auth) await signOut(auth); };
 
-// Motor de compatibilidade
-function isCompativel(a, b) {
-  if (a.estilo === "esportivo" && b.estilo !== "esportivo") return false;
-  if (b.estilo === "esportivo" && a.estilo !== "esportivo") return false;
-  if (a.subtipo === "bermuda_agua" && b.subtipo === "chinelo") return true;
-  if (a.subtipo === "bermuda_agua" && (b.estilo === "alinhado" || b.subtipo === "jaqueta")) return false;
-  return true;
+$('inpFotoBase').onchange = async e => {
+  if (!e.target.files[0]) return;
+  state.baseImg = await compressImg(e.target.files[0], 720);
+  $('imgBasePreview').src = state.baseImg;
+  $('imgBasePreview').style.display = 'block';
+  saveLocal();
+  saveMetaCloud();
+};
+
+// MODAL DE CADASTRO
+let tempImg = '';
+function openModal(img, data = {}) {
+  tempImg = img;
+  $('modImg').src = img;
+  $('modNome').value = data.nome || '';
+  $('modCat').value = data.cat || 'cima';
+  $('modSub').value = data.sub || 'Camiseta oversized';
+  $('modCor').value = data.cor || '';
+  $('modalPeca').classList.add('open');
 }
+$('btnModCancelar').onclick = () => $('modalPeca').classList.remove('open');
+$('btnManualPeca').onclick = () => openModal('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="100%" height="100%" fill="%23222631"/><text x="50%" y="50%" fill="%239ca3af" font-size="16" text-anchor="middle">Sem Foto</text></svg>');
 
-function contarVersatilidade(peca) {
-  const cimas = state.pecas.filter(p => p.cat === "cima");
-  const baixos = state.pecas.filter(p => p.cat === "baixo");
-  let count = 0;
-  if (peca.cat === "cima") {
-    baixos.forEach(b => { if (isCompativel(peca, b)) count++; });
-  } else if (peca.cat === "baixo") {
-    cimas.forEach(c => { if (isCompativel(c, peca)) count++; });
-  } else {
-    cimas.forEach(c => baixos.forEach(b => {
-      if (isCompativel(c, b) && isCompativel(c, peca) && isCompativel(b, peca)) count++;
-    }));
+$('inpFotoPeca').onchange = async e => {
+  if (!e.target.files[0]) return;
+  const img = await compressImg(e.target.files[0], 512);
+  openModal(img, { nome: 'Analisando com IA...' });
+  try {
+    const raw = await callGeminiVision(img, 'Analise esta peca de roupa/calcado/acessorio e responda APENAS um JSON puro sem markdown: {"nome":"nome curto descritivo","cat":"cima ou baixo ou calcado ou terceira ou acessorio","sub":"um destes: Camiseta oversized, Camiseta básica, Camisa, Calça cargo, Calça jeans, Bermuda casual, Bermuda de água, Tênis casual, Tênis skate, Chinelo / Sandália, Jaqueta / Sobreposição, Boné / Óculos / Relógio","cor":"cor principal"}');
+    const clean = raw.replace(/```json|```/g, '').trim();
+    const parsed = JSON.parse(clean);
+    openModal(img, parsed);
+  } catch (err) {
+    openModal(img, { nome: '' });
   }
-  return count;
+};
+
+$('btnModSalvar').onclick = async () => {
+  const peca = {
+    id: 'p_' + Date.now(),
+    nome: $('modNome').value.trim() || $('modSub').value,
+    cat: $('modCat').value,
+    sub: $('modSub').value,
+    cor: $('modCor').value.trim() || 'Neutro',
+    img: tempImg
+  };
+  state.pecas.unshift(peca);
+  saveLocal();
+  await savePecaCloud(peca);
+  $('modalPeca').classList.remove('open');
+  renderPecas();
+  atualizarSelectObrigatoria();
+};
+
+// CÁLCULO DE VERSATILIDADE E RENDER DE PEÇAS
+function calcVersatilidade(p) {
+  const cimas = state.pecas.filter(x => x.cat === 'cima').length || 1;
+  const baixos = state.pecas.filter(x => x.cat === 'baixo').length || 1;
+  const calcs = state.pecas.filter(x => x.cat === 'calcado').length || 1;
+  if (p.cat === 'cima') return baixos * calcs;
+  if (p.cat === 'baixo') return cimas * calcs;
+  if (p.cat === 'calcado') return cimas * baixos;
+  return cimas * baixos;
 }
 
-function renderPecas() {
-  const grid = $("gridPecas");
-  const list = state.catFiltro === "todas"
-    ? state.pecas
-    : state.pecas.filter(p => p.cat === state.catFiltro);
-
+window.renderPecas = function() {
+  const catFiltro = document.querySelector('#filtroCat .chip.on')?.dataset.cat || 'todas';
+  const list = catFiltro === 'todas' ? state.pecas : state.pecas.filter(p => p.cat === catFiltro);
+  $('countPecas').textContent = state.pecas.length;
+  const g = $('gridPecas');
   if (list.length === 0) {
-    grid.innerHTML = `<div class="muted" style="grid-column:1/-1;text-align:center;padding:24px">Nenhuma peça nesta categoria.</div>`;
+    g.innerHTML = '<p style="color:var(--mut);font-size:13px;grid-column:1/-1">Nenhuma peça nesta categoria.</p>';
     return;
   }
-
-  grid.innerHTML = list.map(p => {
-    const v = contarVersatilidade(p);
-    const imgTag = p.img
-      ? `<img src="${p.img}" alt="${p.nome}">`
-      : `<div style="height:145px;display:flex;align-items:center;justify-content:center;background:#0f172a;font-size:32px">👕</div>`;
-    return `
-      <div class="item-card">
-        <button type="button" class="del-btn" data-del="${p.id}">✕</button>
-        ${imgTag}
-        <div class="item-info">
-          <div class="item-title">${p.nome}</div>
-          <div class="item-sub">${p.cor} • 🔗 ${v} looks</div>
-        </div>
-      </div>`;
-  }).join("");
-
-  grid.querySelectorAll("[data-del]").forEach(btn => {
-    btn.addEventListener("click", async () => {
-      const id = btn.dataset.del;
-      if (!confirm("Remover esta peça?")) return;
+  g.innerHTML = list.map(p => `
+    <div class="item-card">
+      <span class="vers-tag">🔗 ${calcVersatilidade(p)} looks</span>
+      <button class="del-btn" data-del="${p.id}">✕</button>
+      <img src="${p.img}">
+      <div class="item-info">
+        <div class="item-title">${p.nome}</div>
+        <div class="item-sub">${p.sub} • ${p.cor}</div>
+      </div>
+    </div>
+  `).join('');
+  g.querySelectorAll('[data-del]').forEach(b => {
+    b.onclick = async () => {
+      const id = b.dataset.del;
       state.pecas = state.pecas.filter(x => x.id !== id);
       saveLocal();
+      if (db && currentUser) { try { await deleteDoc(doc(db, 'users', currentUser.uid, 'pecas', id)); } catch (e) {} }
       renderPecas();
-      await delPecaCloud(id);
-    });
+      atualizarSelectObrigatoria();
+    };
   });
-}
+};
+renderPecas();
 
-// Gerador de Looks Agrupado + Top 5
-function atualizarSelectObrigatoria() {
-  const sel = $("selPecaObrigatoria");
+window.atualizarSelectObrigatoria = function() {
+  const sel = $('selObrigatoria');
   const atual = sel.value;
-  sel.innerHTML = `<option value="">Todas as peças (${state.pecas.length})</option>` +
-    state.pecas.map(p => `<option value="${p.id}">${p.nome} (${p.cor})</option>`).join("");
-  if (state.pecas.some(p => p.id === atual)) sel.value = atual;
-}
+  sel.innerHTML = '<option value="">Todas as peças</option>' + state.pecas.map(p => `<option value="${p.id}">${p.nome} (${p.cor})</option>`).join('');
+  sel.value = atual;
+};
+atualizarSelectObrigatoria();
 
-$("selPecaObrigatoria").addEventListener("change", gerarLooks);
-$("btnGerarLooks").addEventListener("click", () => {
-  state.looksVisiveis = 5;
-  gerarLooks();
-});
-$("btnMostrarMais").addEventListener("click", () => {
-  state.looksVisiveis += 5;
-  renderLooks();
-});
+// GERADOR DE LOOKS AGRUPADOS + TOP 5
+let allCombos = [], visibleLimit = 6;
 
-function pontuarBase(cima, baixo) {
-  let pts = 10;
-  const corCima = (cima.cor || "").toLowerCase();
-  const corBaixo = (baixo.cor || "").toLowerCase();
-  const clara = /branc|off|bege|areia|cinza claro|azul claro/.test(corCima);
-  const escura = /pret|chumbo|marrom|escuro/.test(corCima + " " + corBaixo);
+function scoreCombo(base, periodo, clima) {
+  let s = 50;
+  const txt = (base.top.nome + ' ' + base.top.cor + ' ' + base.bot.nome + ' ' + base.bot.sub + ' ' + base.bot.cor).toLowerCase();
+  const isBermuda = base.bot.sub.toLowerCase().includes('bermuda');
+  const isAgua = base.bot.sub.toLowerCase().includes('água');
+  const isDark = /pret|escuro|chumbo|grafite/.test(txt);
+  const isLight = /branc|off|bege|areia|verde|azul/.test(txt);
 
-  if (state.periodo === "dia") {
-    if (clara) pts += 6;
-    if (baixo.subtipo === "bermuda" || baixo.subtipo === "bermuda_agua") pts += 4;
-  } else if (state.periodo === "noite") {
-    if (escura) pts += 6;
-    if (baixo.subtipo.startsWith("calca")) pts += 5;
+  if (clima === 'praia') {
+    if (isAgua) s += 40;
+    else if (isBermuda) s += 25;
+  } else if (clima === 'calor') {
+    if (isBermuda && !isAgua) s += 30;
+    if (isAgua) s -= 15;
+  } else if (clima === 'frio') {
+    if (!isBermuda) s += 35;
+    if (base.terceiras.length > 0) s += 20;
   }
 
-  if (state.clima === "calor") {
-    if (baixo.subtipo === "bermuda") pts += 8;
-    if (cima.subtipo === "moletom") pts -= 6;
-  } else if (state.clima === "praia") {
-    if (baixo.subtipo === "bermuda_agua") pts += 12;
-    else if (baixo.subtipo === "bermuda") pts += 7;
-  } else if (state.clima === "frio") {
-    if (baixo.subtipo.startsWith("calca")) pts += 8;
-    if (cima.subtipo === "moletom") pts += 7;
-  }
-
-  const baseKey = cima.id + "_" + baixo.id;
-  if (state.usados[baseKey]) pts -= 5;
-  return pts;
+  if (periodo === 'dia' && isLight) s += 15;
+  if (periodo === 'noite' && isDark) s += 18;
+  if (state.used[base.key]) s -= 25;
+  return s;
 }
 
-function gerarLooks() {
-  const cimas = state.pecas.filter(p => p.cat === "cima");
-  const baixos = state.pecas.filter(p => p.cat === "baixo");
-  const calcados = state.pecas.filter(p => p.cat === "calcado");
-  const terceiras = state.pecas.filter(p => p.cat === "terceira");
-  const acessorios = state.pecas.filter(p => p.cat === "acessorio");
-  const obrigId = $("selPecaObrigatoria").value;
+$('btnGerarLooks').onclick = () => {
+  const cimas = state.pecas.filter(p => p.cat === 'cima');
+  const baixos = state.pecas.filter(p => p.cat === 'baixo');
+  const calcs = state.pecas.filter(p => p.cat === 'calcado');
+  const terceiras = state.pecas.filter(p => p.cat === 'terceira');
+  const acessorios = state.pecas.filter(p => p.cat === 'acessorio');
 
-  const bases = [];
-  cimas.forEach(c => {
-    baixos.forEach(b => {
-      if (!isCompativel(c, b)) return;
-      const compCalc = calcados.filter(k => isCompativel(c, k) && isCompativel(b, k));
-      const compTerc = terceiras.filter(t => isCompativel(c, t) && isCompativel(b, t));
-      const compAces = acessorios.filter(a => isCompativel(c, a) && isCompativel(b, a));
+  if (!cimas.length || !baixos.length || !calcs.length) {
+    $('listaLooks').innerHTML = '<div class="card"><p style="font-size:13px;color:var(--warn)">Cadastre pelo menos 1 parte de cima, 1 parte de baixo e 1 calçado para gerar looks.</p></div>';
+    return;
+  }
 
+  const periodo = document.querySelector('#grpPeriodo .chip.on')?.dataset.v || 'dia';
+  const clima = document.querySelector('#grpClima .chip.on')?.dataset.v || 'calor';
+  const obrigId = $('selObrigatoria').value;
+
+  let combos = [];
+  for (const top of cimas) {
+    for (const bot of baixos) {
+      let compatCalcs = calcs;
       if (obrigId) {
-        const match = c.id === obrigId || b.id === obrigId ||
-          compCalc.some(x => x.id === obrigId) ||
-          compTerc.some(x => x.id === obrigId) ||
-          compAces.some(x => x.id === obrigId);
-        if (!match) return;
+        const matchBase = top.id === obrigId || bot.id === obrigId;
+        const matchCalc = calcs.some(c => c.id === obrigId);
+        const matchExtra = terceiras.some(t => t.id === obrigId) || acessorios.some(a => a.id === obrigId);
+        if (!matchBase && !matchCalc && !matchExtra) continue;
+        if (matchCalc) compatCalcs = calcs.filter(c => c.id === obrigId);
       }
+      const key = top.id + '_' + bot.id;
+      const base = {
+        key, top, bot,
+        calcs: compatCalcs,
+        terceiras,
+        acessorios,
+        selCalc: compatCalcs[0],
+        selTerc: (clima === 'frio' && terceiras.length) ? terceiras[0] : null,
+        selAcc: acessorios.length ? acessorios[0] : null
+      };
+      base.score = scoreCombo(base, periodo, clima);
+      combos.push(base);
+    }
+  }
 
-      // Ordenar calçados para o contexto
-      compCalc.sort((x, y) => {
-        if (state.clima === "praia") return (y.subtipo === "chinelo" ? 1 : 0) - (x.subtipo === "chinelo" ? 1 : 0);
-        return (x.subtipo === "chinelo" ? 1 : 0) - (y.subtipo === "chinelo" ? 1 : 0);
-      });
-
-      const selCalc = compCalc.find(x => x.id === obrigId) || compCalc[0] || null;
-      const selTerc = compTerc.find(x => x.id === obrigId) || (state.clima === "frio" ? compTerc[0] : null);
-      const selAces = compAces.find(x => x.id === obrigId) || null;
-
-      bases.push({
-        cima: c,
-        baixo: b,
-        calcados: compCalc,
-        terceiras: compTerc,
-        acessorios: compAces,
-        selCalc,
-        selTerc,
-        selAces,
-        score: pontuarBase(c, b)
-      });
-    });
-  });
-
-  bases.sort((a, b) => b.score - a.score);
-  state.looksGerados = bases;
-  $("contadorLooks").textContent = bases.length + " bases";
+  combos.sort((a, b) => b.score - a.score);
+  allCombos = combos;
+  visibleLimit = 6;
   renderLooks();
-}
+};
 
-function getComboKey(lk) {
-  return [lk.cima.id, lk.baixo.id, lk.selCalc?.id || "none", lk.selTerc?.id || "none"].join("__");
-}
+$('btnMaisLooks').onclick = () => { visibleLimit += 6; renderLooks(); };
 
 function renderLooks() {
-  const cont = $("listaLooks");
-  if (state.looksGerados.length === 0) {
-    cont.innerHTML = `<div class="card muted" style="text-align:center">Cadastre pelo menos 1 parte de cima e 1 parte de baixo na aba Peças (ou ajuste o filtro).</div>`;
-    $("btnMostrarMais").style.display = "none";
+  const cont = $('listaLooks');
+  if (!allCombos.length) {
+    cont.innerHTML = '<div class="card"><p style="font-size:13px;color:var(--mut)">Nenhuma combinação encontrada com esse filtro.</p></div>';
+    $('btnMaisLooks').style.display = 'none';
     return;
   }
-
-  const slice = state.looksGerados.slice(0, state.looksVisiveis);
-  cont.innerHTML = slice.map((lk, idx) => {
-    const comboKey = getComboKey(lk);
-    const provadoImg = state.provados[comboKey];
-    const usadoData = state.usados[lk.cima.id + "_" + lk.baixo.id];
-    const topBadge = idx < 5 ? `<span class="top-badge">⭐ Top #${idx + 1}</span>` : `<span class="badge">Opção #${idx + 1}</span>`;
-
-    const calcStrip = lk.calcados.length ? `
-      <div class="alt-strip">
-        <div class="alt-label">👟 Calçados compatíveis (${lk.calcados.length}):</div>
-        <div class="alt-list">
-          ${lk.calcados.map(k => `
-            <div class="alt-thumb ${lk.selCalc?.id === k.id ? "selected" : ""}" data-lk="${idx}" data-type="calc" data-pid="${k.id}">
-              ${k.img ? `<img src="${k.img}">` : `<div style="height:46px;line-height:46px">👟</div>`}
-              <span>${k.nome}</span>
-            </div>`).join("")}
-        </div>
-      </div>` : "";
-
-    const tercStrip = lk.terceiras.length ? `
-      <div class="alt-strip">
-        <div class="alt-label">🧥 3ª Peça opcional:</div>
-        <div class="alt-list">
-          <div class="alt-thumb ${!lk.selTerc ? "selected" : ""}" data-lk="${idx}" data-type="terc" data-pid="">
-            <div style="height:46px;line-height:46px;font-size:14px">🚫</div>
-            <span>Sem 3ª</span>
-          </div>
-          ${lk.terceiras.map(t => `
-            <div class="alt-thumb ${lk.selTerc?.id === t.id ? "selected" : ""}" data-lk="${idx}" data-type="terc" data-pid="${t.id}">
-              ${t.img ? `<img src="${t.img}">` : `<div style="height:46px;line-height:46px">🧥</div>`}
-              <span>${t.nome}</span>
-            </div>`).join("")}
-        </div>
-      </div>` : "";
-
-    const acesStrip = lk.acessorios.length ? `
-      <div class="alt-strip">
-        <div class="alt-label">⌚ Acessórios:</div>
-        <div class="alt-list">
-          <div class="alt-thumb ${!lk.selAces ? "selected" : ""}" data-lk="${idx}" data-type="aces" data-pid="">
-            <div style="height:46px;line-height:46px;font-size:14px">🚫</div>
-            <span>Nenhum</span>
-          </div>
-          ${lk.acessorios.map(a => `
-            <div class="alt-thumb ${lk.selAces?.id === a.id ? "selected" : ""}" data-lk="${idx}" data-type="aces" data-pid="${a.id}">
-              ${a.img ? `<img src="${a.img}">` : `<div style="height:46px;line-height:46px">⌚</div>`}
-              <span>${a.nome}</span>
-            </div>`).join("")}
-        </div>
-      </div>` : "";
-
+  const slice = allCombos.slice(0, visibleLimit);
+  cont.innerHTML = slice.map((c, idx) => {
+    const provedImg = state.proved[c.key];
+    const usedDate = state.used[c.key];
     return `
-      <div class="look-card">
-        <div class="look-top">
-          ${topBadge}
-          ${usadoData ? `<span class="badge" style="color:var(--ok)">Usado em ${usadoData}</span>` : ""}
+    <div class="look-card" data-idx="${idx}">
+      <div class="look-head">
+        <div class="row">
+          ${idx < 5 ? `<span class="top-badge">⭐ Top #${idx + 1}</span>` : `<span class="item-sub">Opção #${idx + 1}</span>`}
+          ${provedImg ? `<span class="proved-badge">✅ Já provado</span>` : ''}
+          ${usedDate ? `<span class="item-sub">Usado em ${usedDate}</span>` : ''}
         </div>
-        <div class="look-main">
-          <div class="look-piece">
-            ${lk.cima.img ? `<img src="${lk.cima.img}">` : `<div style="height:125px;line-height:125px;font-size:32px">👕</div>`}
-            <span>${lk.cima.nome}</span>
-          </div>
-          <div class="look-piece">
-            ${lk.baixo.img ? `<img src="${lk.baixo.img}">` : `<div style="height:125px;line-height:125px;font-size:32px">👖</div>`}
-            <span>${lk.baixo.nome}</span>
-          </div>
-        </div>
-        ${calcStrip}
-        ${tercStrip}
-        ${acesStrip}
-        ${provadoImg ? `<div class="provado-box"><div class="muted" style="margin-bottom:4px">✅ Look provado</div><img src="${provadoImg}"></div>` : ""}
-        <div class="row" style="margin-top:10px">
-          <button type="button" class="btn btn-sm" data-gemini="${idx}" style="flex:1">✨ Vestir no Gemini</button>
-          <button type="button" class="btn btn-sec btn-sm" data-anexar="${idx}">📸 Anexar foto</button>
-          <button type="button" class="btn btn-sec btn-sm" data-usei="${idx}">📅 Usei</button>
-        </div>
-      </div>`;
-  }).join("");
+      </div>
+      <div class="look-imgs">
+        <img src="${c.top.img}" title="${c.top.nome}">
+        <img src="${c.bot.img}" title="${c.bot.nome}">
+        <img src="${c.selCalc.img}" id="calcImg_${idx}" title="${c.selCalc.nome}">
+      </div>
+      <div style="font-size:12px;margin-bottom:6px">
+        <strong>${c.top.nome}</strong> + <strong>${c.bot.nome}</strong> + <span id="calcTxt_${idx}">${c.selCalc.nome}</span>
+        <span id="extraTxt_${idx}">${c.selTerc ? ' + 🧥 ' + c.selTerc.nome : ''}${c.selAcc ? ' + ⌚ ' + c.selAcc.nome : ''}</span>
+      </div>
+      <label>👟 Alternar Calçado (${c.calcs.length}):</label>
+      <div class="mini-strip">
+        ${c.calcs.map((cal, ci) => `<img src="${cal.img}" class="mini-opt ${cal.id === c.selCalc.id ? 'sel' : ''}" data-pick-calc="${idx}_${ci}" title="${cal.nome}">`).join('')}
+      </div>
+      ${c.terceiras.length ? `
+      <label>🧥 3ª Peça opcional:</label>
+      <div class="mini-strip">
+        ${c.terceiras.map((t, ti) => `<img src="${t.img}" class="mini-opt ${c.selTerc?.id === t.id ? 'sel' : ''}" data-pick-terc="${idx}_${ti}" title="${t.nome}">`).join('')}
+      </div>` : ''}
+      ${c.acessorios.length ? `
+      <label>⌚ Acessório opcional:</label>
+      <div class="mini-strip">
+        ${c.acessorios.map((a, ai) => `<img src="${a.img}" class="mini-opt ${c.selAcc?.id === a.id ? 'sel' : ''}" data-pick-acc="${idx}_${ai}" title="${a.nome}">`).join('')}
+      </div>` : ''}
+      <div class="row" style="margin-top:8px">
+        <button class="btn sm" data-gemini="${idx}">✨ Vestir no Gemini</button>
+        <label class="btn sec sm" style="margin:0;cursor:pointer">📸 Anexar foto<input type="file" accept="image/*" hidden data-attach="${idx}"></label>
+        <button class="btn sec sm" data-used="${idx}">📅 Usei hoje</button>
+      </div>
+      ${provedImg ? `<img src="${provedImg}" class="proved-preview">` : ''}
+    </div>`;
+  }).join('');
 
-  $("btnMostrarMais").style.display = state.looksVisiveis < state.looksGerados.length ? "block" : "none";
+  $('btnMaisLooks').style.display = visibleLimit < allCombos.length ? 'block' : 'none';
+  $('btnMaisLooks').textContent = `➕ Mostrar mais (${allCombos.length - visibleLimit} restantes)`;
 
-  // Eventos dentro dos cards
-  cont.querySelectorAll(".alt-thumb").forEach(th => {
-    th.addEventListener("click", () => {
-      const lk = state.looksGerados[Number(th.dataset.lk)];
-      const type = th.dataset.type;
-      const pid = th.dataset.pid;
-      if (type === "calc") lk.selCalc = lk.calcados.find(x => x.id === pid) || null;
-      if (type === "terc") lk.selTerc = lk.terceiras.find(x => x.id === pid) || null;
-      if (type === "aces") lk.selAces = lk.acessorios.find(x => x.id === pid) || null;
+  // Eventos internos dos cards
+  cont.querySelectorAll('[data-pick-calc]').forEach(el => {
+    el.onclick = () => {
+      const [i, ci] = el.dataset.pickCalc.split('_').map(Number);
+      allCombos[i].selCalc = allCombos[i].calcs[ci];
       renderLooks();
-    });
-  });
-
-  cont.querySelectorAll("[data-usei]").forEach(btn => {
-    btn.addEventListener("click", async () => {
-      const lk = state.looksGerados[Number(btn.dataset.usei)];
-      const hoje = new Date().toLocaleDateString("pt-BR");
-      state.usados[lk.cima.id + "_" + lk.baixo.id] = hoje;
-      saveLocal();
-      renderLooks();
-      await saveMetaCloud();
-    });
-  });
-
-  cont.querySelectorAll("[data-anexar]").forEach(btn => {
-    btn.addEventListener("click", () => {
-      const lk = state.looksGerados[Number(btn.dataset.anexar)];
-      state.anexandoComboKey = getComboKey(lk);
-      $("inpAnexarProvado").click();
-    });
-  });
-
-  cont.querySelectorAll("[data-gemini]").forEach(btn => {
-    btn.addEventListener("click", () => enviarParaGemini(state.looksGerados[Number(btn.dataset.gemini)]));
-  });
-}
-
-$("inpAnexarProvado").addEventListener("change", async e => {
-  const f = e.target.files[0];
-  if (!f || !state.anexandoComboKey) return;
-  const b64 = await compressImage(f, 640);
-  state.provados[state.anexandoComboKey] = b64;
-  saveLocal();
-  renderLooks();
-  await saveMetaCloud();
-  e.target.value = "";
-});
-
-async function enviarParaGemini(lk) {
-  const itens = [lk.cima, lk.baixo, lk.selCalc, lk.selTerc, lk.selAces].filter(Boolean);
-  const desc = itens.map(i => `${i.nome} (${i.cor})`).join(" + ");
-  const prompt = `Vista a pessoa da primeira foto exatamente com estas peças: ${desc}. Mantenha o mesmo rosto, cabelo, tom de pele, proporções corporais, pose, caimento natural das roupas e o mesmo fundo da foto original.`;
-
-  try {
-    await navigator.clipboard.writeText(prompt);
-  } catch (e) {}
-
-  const imgs = [state.fotoBase, ...itens.map(i => i.img)].filter(Boolean);
-  if (navigator.canShare && imgs.length > 0) {
-    try {
-      const files = await Promise.all(imgs.map(async (dataUrl, i) => {
-        const res = await fetch(dataUrl);
-        const blob = await res.blob();
-        return new File([blob], `peca_${i + 1}.jpg`, { type: "image/jpeg" });
-      }));
-      if (navigator.canShare({ files })) {
-        await navigator.share({ files, text: prompt });
-        return;
-      }
-    } catch (e) {}
-  }
-  alert("Prompt copiado! Abra o Gemini, cole o texto e anexe sua foto base + as peças:
-
-" + prompt);
-}
-
-// Planejador de Mala
-$("btnGerarMala").addEventListener("click", () => {
-  const dias = Math.max(1, parseInt($("malaDias").value || "3", 10));
-  const dests = Array.from(document.querySelectorAll("#malaDestinos .chip.on")).map(b => b.dataset.v);
-  const hasPraia = dests.includes("praia");
-  const hasCidade = dests.includes("cidade");
-  const hasMisto = dests.includes("misto");
-  const hasFrio = dests.includes("frio");
-
-  const cimas = state.pecas.filter(p => p.cat === "cima");
-  const baixos = state.pecas.filter(p => p.cat === "baixo");
-  const calcados = state.pecas.filter(p => p.cat === "calcado");
-  const terceiras = state.pecas.filter(p => p.cat === "terceira");
-  const acessorios = state.pecas.filter(p => p.cat === "acessorio");
-
-  const qtdCimas = Math.min(cimas.length, dias + 1);
-  const qtdBaixos = Math.min(baixos.length, Math.max(2, Math.ceil(dias / 2) + (hasMisto ? 1 : 0)));
-
-  const scoredBaixos = [...baixos].sort((a, b) => {
-    const score = p => {
-      let s = 0;
-      if (hasPraia && p.subtipo === "bermuda_agua") s += 10;
-      if ((hasPraia || hasCidade) && p.subtipo === "bermuda") s += 8;
-      if ((hasMisto || hasFrio) && p.subtipo.startsWith("calca")) s += 9;
-      return s;
     };
-    return score(b) - score(a);
   });
+  cont.querySelectorAll('[data-pick-terc]').forEach(el => {
+    el.onclick = () => {
+      const [i, ti] = el.dataset.pickTerc.split('_').map(Number);
+      const item = allCombos[i].terceiras[ti];
+      allCombos[i].selTerc = allCombos[i].selTerc?.id === item.id ? null : item;
+      renderLooks();
+    };
+  });
+  cont.querySelectorAll('[data-pick-acc]').forEach(el => {
+    el.onclick = () => {
+      const [i, ai] = el.dataset.pickAcc.split('_').map(Number);
+      const item = allCombos[i].acessorios[ai];
+      allCombos[i].selAcc = allCombos[i].selAcc?.id === item.id ? null : item;
+      renderLooks();
+    };
+  });
+  cont.querySelectorAll('[data-used]').forEach(el => {
+    el.onclick = () => {
+      const c = allCombos[Number(el.dataset.used)];
+      state.used[c.key] = new Date().toLocaleDateString('pt-BR');
+      saveLocal();
+      saveMetaCloud();
+      renderLooks();
+    };
+  });
+  cont.querySelectorAll('[data-attach]').forEach(el => {
+    el.onchange = async e => {
+      if (!e.target.files[0]) return;
+      const c = allCombos[Number(el.dataset.attach)];
+      state.proved[c.key] = await compressImg(e.target.files[0], 720);
+      saveLocal();
+      saveMetaCloud();
+      renderLooks();
+    };
+  });
+  cont.querySelectorAll('[data-gemini]').forEach(el => {
+    el.onclick = async () => {
+      const c = allCombos[Number(el.dataset.gemini)];
+      const prompt = `Vista na pessoa da primeira foto exatamente estas peças mantendo o rosto, corpo, pose e cenário originais idênticos: Parte de cima: ${c.top.nome} (${c.top.cor}); Parte de baixo: ${c.bot.nome} (${c.bot.cor}); Calçado: ${c.selCalc.nome} (${c.selCalc.cor})${c.selTerc ? '; Sobreposição: ' + c.selTerc.nome : ''}${c.selAcc ? '; Acessório: ' + c.selAcc.nome : ''}. Fotografia realista, caimento natural.`;
+      try { await navigator.clipboard.writeText(prompt); } catch (e) {}
+      const imgs = [state.baseImg, c.top.img, c.bot.img, c.selCalc.img].filter(Boolean);
+      if (navigator.canShare && imgs.length) {
+        try {
+          const files = await Promise.all(imgs.map(async (src, k) => {
+            const blob = await (await fetch(src)).blob();
+            return new File([blob], `peca-${k + 1}.jpg`, { type: 'image/jpeg' });
+          }));
+          if (navigator.canShare({ files })) {
+            await navigator.share({ files, text: prompt });
+            return;
+          }
+        } catch (e) {}
+      }
+      alert('Prompt copiado! Abra o Gemini, cole o texto e anexe sua foto base + as peças do look.');
+    };
+  });
+}
 
-  const selBaixos = scoredBaixos.slice(0, qtdBaixos);
-  // Garantir calça de apoio se misto/frio estiver ativo
-  if ((hasMisto || hasFrio) && !selBaixos.some(x => x.subtipo.startsWith("calca"))) {
-    const calca = baixos.find(x => x.subtipo.startsWith("calca"));
-    if (calca) selBaixos[selBaixos.length - 1] = calca;
+// PLANEJADOR DE MALA (MÚLTIPLA ESCOLHA)
+$('btnGerarMala').onclick = () => {
+  const dias = Math.max(1, parseInt($('malaDias').value || '3', 10));
+  const dests = Array.from(document.querySelectorAll('#malaDestinos .chip.on')).map(c => c.dataset.v);
+  if (!dests.length) { $('resMala').innerHTML = '<div class="card"><p style="font-size:13px;color:var(--warn)">Selecione pelo menos 1 destino acima.</p></div>'; return; }
+
+  const cimas = state.pecas.filter(p => p.cat === 'cima');
+  const baixos = state.pecas.filter(p => p.cat === 'baixo');
+  const calcs = state.pecas.filter(p => p.cat === 'calcado');
+  const extras = state.pecas.filter(p => p.cat === 'terceira' || p.cat === 'acessorio');
+
+  const nTops = Math.min(cimas.length, dias + 1);
+  const nBots = Math.min(baixos.length, Math.max(2, Math.ceil(dias / 2)));
+
+  let selBots = [];
+  if (dests.includes('praia')) {
+    selBots.push(...baixos.filter(b => b.sub.toLowerCase().includes('água')).slice(0, 2));
   }
-
-  const selCimas = [...cimas].sort((a, b) => contarVersatilidade(b) - contarVersatilidade(a)).slice(0, qtdCimas);
-
-  const selCalc = [];
-  if (hasPraia) {
-    const ch = calcados.find(x => x.subtipo === "chinelo");
-    if (ch) selCalc.push(ch);
+  if (dests.includes('cidade') || dests.includes('praia')) {
+    selBots.push(...baixos.filter(b => b.sub.toLowerCase().includes('casual')));
   }
-  const tenis = calcados.find(x => x.subtipo !== "chinelo");
-  if (tenis && !selCalc.includes(tenis)) selCalc.push(tenis);
-
-  const selTerc = hasFrio ? terceiras.slice(0, 1) : [];
-  const selAces = acessorios.slice(0, 2);
-
-  const todos = [...selCimas, ...selBaixos, ...selCalc, ...selTerc, ...selAces];
-  if (todos.length === 0) {
-    $("resultadoMala").innerHTML = `<div class="card muted">Cadastre peças na aba Peças primeiro para montar a mala.</div>`;
-    return;
+  if (dests.includes('misto') || dests.includes('frio')) {
+    selBots.push(...baixos.filter(b => !b.sub.toLowerCase().includes('bermuda')));
   }
+  selBots = Array.from(new Set([...selBots, ...baixos])).slice(0, nBots);
 
-  $("resultadoMala").innerHTML = `
+  let selCalcs = [];
+  if (dests.includes('praia')) selCalcs.push(...calcs.filter(c => c.sub.toLowerCase().includes('chinelo')).slice(0, 1));
+  selCalcs.push(...calcs.filter(c => !c.sub.toLowerCase().includes('chinelo')).slice(0, dests.includes('praia') ? 1 : 2));
+  selCalcs = Array.from(new Set(selCalcs));
+
+  const selTops = cimas.slice(0, nTops);
+  const selExtras = dests.includes('frio') ? extras : extras.filter(e => e.cat === 'acessorio');
+  const escolhidas = [...selTops, ...selBots, ...selCalcs, ...selExtras];
+
+  $('resMala').innerHTML = `
     <div class="card">
-      <div style="font-weight:700;margin-bottom:6px">Checklist para ${dias} dia(s) (${todos.length} itens):</div>
+      <h2>Checklist para ${dias} dia(s) (${escolhidas.length} itens)</h2>
+      <p style="font-size:12px;color:var(--mut);margin-bottom:10px">Essas peças multiplicam entre si formando até <strong>${selTops.length * Math.max(1, selBots.length)}</strong> looks diferentes sem excesso de peso.</p>
       <div class="grid">
-        ${todos.map(p => `
+        ${escolhidas.map(p => `
           <div class="item-card">
-            ${p.img ? `<img src="${p.img}">` : `<div style="height:120px;line-height:120px;text-align:center;font-size:28px">👕</div>`}
+            <img src="${p.img}">
             <div class="item-info">
               <div class="item-title">${p.nome}</div>
-              <div class="item-sub">${p.cor}</div>
-            </div>
-          </div>`).join("")}
-      </div>
-    </div>`;
-});
-
-// Simulador de Compra
-$("inpComprar").addEventListener("change", async e => {
-  const f = e.target.files[0];
-  if (!f) return;
-  $("comprarLoading").style.display = "block";
-  try {
-    const b64 = await compressImage(f, 500);
-    const prompt = `Analise esta peça de loja e responda APENAS um JSON válido sem markdown:
-{"nome":"Nome da peça","cat":"cima|baixo|calcado|terceira|acessorio","subtipo":"camiseta_oversized|camiseta_regular|camisa|moletom|jaqueta|calca_cargo|calca_jeans|calca_moletom|bermuda|bermuda_agua|tenis_casual|tenis_esportivo|chinelo|acessorio","cor":"Cor","estilo":"streetwear|casual|alinhado|praia|esportivo"}`;
-    const raw = await callGemini(prompt, b64);
-    const cand = JSON.parse(raw.replace(/```json|```/g, "").trim());
-    const novosLooks = contarVersatilidade(cand);
-
-    $("resultadoComprar").innerHTML = `
-      <div class="card">
-        <div class="row" style="align-items:flex-start">
-          <img src="${b64}" style="width:100px;height:120px;object-fit:cover;border-radius:10px">
-          <div style="flex:1">
-            <div style="font-weight:700;font-size:15px">${cand.nome}</div>
-            <div class="muted" style="margin-top:4px">Cor: ${cand.cor} • Estilo: ${cand.estilo}</div>
-            <div style="margin-top:8px;font-size:14px;color:var(--ok);font-weight:700">
-              🔗 Desbloqueia ${novosLooks} combinações com seu armário atual!
+              <div class="item-sub">${p.sub}</div>
             </div>
           </div>
-        </div>
-        <button type="button" class="btn btn-ok" id="btnMoverArmario" style="width:100%;margin-top:12px">✅ Comprei! Mover para meu Guarda-Roupa</button>
-      </div>`;
+        `).join('')}
+      </div>
+    </div>`;
+};
 
-    $("btnMoverArmario").addEventListener("click", async () => {
-      const nova = { ...cand, id: "p_" + Date.now(), img: b64 };
+// SIMULADOR COMPRAR?
+$('inpComprar').onchange = async e => {
+  if (!e.target.files[0]) return;
+  const img = await compressImg(e.target.files[0], 512);
+  $('resComprar').innerHTML = '<div class="card"><p style="font-size:13px">⏳ Analisando compatibilidade com seu armário...</p></div>';
+  try {
+    const raw = await callGeminiVision(img, 'Analise esta peca de loja e responda APENAS JSON puro: {"nome":"nome da peca","cat":"cima ou baixo ou calcado ou terceira ou acessorio","sub":"subtipo","cor":"cor"}');
+    const item = JSON.parse(raw.replace(/```json|```/g, '').trim());
+    const novosLooks = calcVersatilidade(item);
+    $('resComprar').innerHTML = `
+      <div class="card">
+        <div class="row">
+          <img src="${img}" style="width:90px;height:110px;object-fit:cover;border-radius:10px">
+          <div style="flex:1">
+            <div style="font-weight:700;font-size:14px">${item.nome}</div>
+            <div style="font-size:12px;color:var(--mut);margin:4px 0">${item.sub} • ${item.cor}</div>
+            <div style="font-size:13px;color:var(--ok);font-weight:700">✨ Desbloqueia ${novosLooks} looks novos com suas peças atuais!</div>
+          </div>
+        </div>
+        <button class="btn ok sm" style="margin-top:10px;width:100%" id="btnAddCompra">+ Comprei! Adicionar ao Guarda-Roupa</button>
+      </div>`;
+    $('btnAddCompra').onclick = async () => {
+      const nova = { id: 'p_' + Date.now(), nome: item.nome, cat: item.cat, sub: item.sub, cor: item.cor, img };
       state.pecas.unshift(nova);
       saveLocal();
-      renderPecas();
       await savePecaCloud(nova);
-      alert("Peça adicionada ao seu guarda-roupa!");
-      $("resultadoComprar").innerHTML = "";
-    });
+      renderPecas();
+      atualizarSelectObrigatoria();
+      $('resComprar').innerHTML = '<div class="card"><p style="color:var(--ok);font-size:13px">✅ Peça adicionada ao seu guarda-roupa!</p></div>';
+    };
   } catch (err) {
-    $("resultadoComprar").innerHTML = `<div class="card" style="color:var(--err)">Erro ao analisar print: ${err.message}</div>`;
-  } finally {
-    $("comprarLoading").style.display = "none";
-    e.target.value = "";
+    $('resComprar').innerHTML = `<div class="card"><p style="color:var(--err);font-size:13px">❌ ${err.message}</p></div>`;
   }
-});
-
-// Inicialização da tela
-renderPecas();
+};
 </script>
 </body>
 </html>
