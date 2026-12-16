@@ -189,6 +189,8 @@ nav button span.ico{font-size:18px}
       <option value="Calça cargo">Calça cargo</option>
       <option value="Calça jeans">Calça jeans</option>
       <option value="Bermuda casual">Bermuda casual</option>
+      <option value="Calça Moletom">Calça Moletom</option>
+      <option value="Calça casual">Calça casual</option>
       <option value="Bermuda de água">Bermuda de água</option>
       <option value="Tênis casual">Tênis casual</option>
       <option value="Tênis skate">Tênis skate</option>
@@ -308,7 +310,7 @@ async function analisarFotoGemini(base64Data) {
   var modelos = await descobrirModelos(key);
   var mime = (base64Data.match(/^data:(.*?);/) || [])[1] || 'image/jpeg';
   var b64 = base64Data.split(',')[1];
-  var prompt = 'Analise esta peca de roupa, calcado ou acessorio e responda APENAS um JSON puro: {"nome":"nome curto","cat":"cima","sub":"Camiseta oversized","cor":"cor principal"}. cat validos: cima, baixo, calcado, terceira, acessorio. sub validos: Camiseta oversized, Camiseta básica, Camisa, Calça cargo, Calça jeans, Bermuda casual, Bermuda de água, Tênis casual, Tênis skate, Chinelo / Sandália, Jaqueta / Sobreposição, Boné / Óculos / Relógio.';
+  var prompt = 'Analise esta peca de roupa, calcado ou acessorio e responda APENAS um JSON puro: {"nome":"nome curto","cat":"cima","sub":"Camiseta oversized","cor":"cor principal"}. cat validos: cima, baixo, calcado, terceira, acessorio. sub validos: Camiseta oversized, Camiseta básica, Camisa, Calça cargo,Calça casual,Calça Moletom, Calça jeans, Bermuda casual, Bermuda de água, Tênis casual, Tênis skate, Chinelo / Sandália, Jaqueta / Sobreposição, Boné / Óculos / Relógio.';
   var lastErr = '';
   for (var i = 0; i < modelos.length; i++) {
     var m = modelos[i];
@@ -457,7 +459,7 @@ $('btnLogout').onclick = async function() { if (auth) await auth.signOut(); };
 
 $('inpFotoBase').onchange = async function(e) {
   if (!e.target.files[0]) return;
-  state.baseImg = await compressImg(e.target.files[0], 384);
+  state.baseImg = await compressImg(e.target.files[0], 720);
   $('imgBasePreview').src = state.baseImg;
   $('imgBasePreview').style.display = 'block';
   saveLocal();
@@ -483,7 +485,7 @@ $('btnManualPeca').onclick = function() {
 
 $('inpFotoPeca').onchange = async function(e) {
   if (!e.target.files[0]) return;
-  var img = await compressImg(e.target.files[0], 512);
+  var img = await compressImg(e.target.files[0], 384);
   openModal(img, { nome: '⏳ Analisando com IA...' });
   try {
     var parsed = await analisarFotoGemini(img);
