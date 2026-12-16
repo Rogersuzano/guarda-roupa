@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Guarda-Roupa Inteligente v27</title>
+<title>Guarda-Roupa Inteligente v28</title>
 <script>
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.getRegistrations().then(function(regs) {
@@ -22,7 +22,7 @@ if ('caches' in window) {
 <style>
 :root{--bg:#0f1115;--card:#181b22;--card2:#222631;--txt:#f3f4f6;--mut:#9ca3af;--acc:#6366f1;--ok:#10b981;--warn:#f59e0b;--err:#ef4444;--bdr:#2d3342}
 *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
-body{background:var(--bg);color:var(--txt);padding-bottom:84px;min-height:100vh}
+body{background:var(--bg);color:var(--txt);padding-bottom:86px;min-height:100vh}
 header{background:var(--card);padding:14px 16px;border-bottom:1px solid var(--bdr);display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:20}
 header h1{font-size:17px;font-weight:700;display:flex;align-items:center;gap:8px}
 .badge{background:var(--acc);color:#fff;font-size:11px;padding:2px 7px;border-radius:99px;font-weight:700}
@@ -39,9 +39,9 @@ header h1{font-size:17px;font-weight:700;display:flex;align-items:center;gap:8px
 .btn:active{opacity:.85}
 .btn.sec{background:var(--card2);border:1px solid var(--bdr);color:var(--txt)}
 .btn.ok{background:var(--ok);color:#06281e}
-.btn.err{background:var(--err)}
+.btn.err{background:var(--err);color:#fff}
 .btn.sm{padding:6px 10px;font-size:12px;border-radius:8px}
-input,select{width:100%;background:var(--bg);border:1px solid var(--bdr);color:var(--txt);padding:10px 12px;border-radius:10px;font-size:13px;margin-bottom:8px}
+input,select,textarea{width:100%;background:var(--bg);border:1px solid var(--bdr);color:var(--txt);padding:10px 12px;border-radius:10px;font-size:13px;margin-bottom:8px}
 label{display:block;font-size:12px;color:var(--mut);margin-bottom:4px}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
 .chip{background:var(--card2);border:1px solid var(--bdr);color:var(--mut);padding:6px 11px;border-radius:99px;font-size:12px;cursor:pointer;user-select:none}
@@ -71,24 +71,28 @@ nav button span.ico{font-size:18px}
 .modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.82);z-index:50;align-items:center;justify-content:center;padding:16px}
 .modal.open{display:flex}
 .modal-box{background:var(--card);border:1px solid var(--bdr);border-radius:16px;padding:16px;width:100%;max-width:440px;max-height:90vh;overflow-y:auto}
+#alertBanner{display:none;background:#450a0a;border-bottom:1px solid var(--err);color:#fecaca;padding:8px 14px;font-size:12px}
 </style>
 </head>
 <body>
 
+<div id="alertBanner"></div>
+
 <header>
-  <h1>👕 Guarda-Roupa <span class="badge">v27</span></h1>
+  <h1>👕 Guarda-Roupa <span class="badge">v28</span></h1>
   <div class="cloud-dot"><span class="dot" id="cloudDot"></span><span id="cloudStatus">Local</span></div>
 </header>
 
 <div class="container">
 
+  <!-- ABA 1: PEÇAS -->
   <section id="tab-pecas" class="tab-view active">
     <div class="card">
       <div class="row" style="justify-content:space-between;margin-bottom:10px">
         <h2 style="margin:0">Minhas Peças (<span id="countPecas">0</span>)</h2>
         <div class="row">
           <label class="btn sm" style="margin:0;cursor:pointer">📷 Foto + IA<input type="file" id="inpFotoPeca" accept="image/*" hidden></label>
-          <button type="button" class="btn sec sm" id="btnManualPeca">+ Manual</button>
+          <button class="btn sec sm" id="btnManualPeca">+ Manual</button>
         </div>
       </div>
       <div class="chips" id="filtroCat">
@@ -103,6 +107,7 @@ nav button span.ico{font-size:18px}
     </div>
   </section>
 
+  <!-- ABA 2: LOOKS -->
   <section id="tab-looks" class="tab-view">
     <div class="card">
       <h2>Gerador Inteligente</h2>
@@ -119,12 +124,13 @@ nav button span.ico{font-size:18px}
       </div>
       <label>🔒 Peça obrigatória</label>
       <select id="selObrigatoria"><option value="">Todas as peças</option></select>
-      <button type="button" class="btn" style="width:100%" id="btnGerarLooks">✨ Gerar Combinações</button>
+      <button class="btn" style="width:100%" id="btnGerarLooks">✨ Gerar Combinações</button>
     </div>
     <div id="listaLooks"></div>
-    <button type="button" class="btn sec" style="width:100%;display:none" id="btnMaisLooks">➕ Mostrar mais combinações</button>
+    <button class="btn sec" style="width:100%;display:none" id="btnMaisLooks">➕ Mostrar mais combinações</button>
   </section>
 
+  <!-- ABA 3: MALA -->
   <section id="tab-mala" class="tab-view">
     <div class="card">
       <h2>🎒 Planejador de Mala</h2>
@@ -137,11 +143,12 @@ nav button span.ico{font-size:18px}
         <div class="chip on" data-v="misto">✨ Misto / Noite</div>
         <div class="chip" data-v="frio">❄️ Frio / Serra</div>
       </div>
-      <button type="button" class="btn" style="width:100%" id="btnGerarMala">🎒 Montar Lista da Mala</button>
+      <button class="btn" style="width:100%" id="btnGerarMala">🎒 Montar Lista da Mala</button>
     </div>
     <div id="resMala"></div>
   </section>
 
+  <!-- ABA 4: COMPRAR? -->
   <section id="tab-comprar" class="tab-view">
     <div class="card">
       <h2>🛍️ Simulador: Vale a pena comprar?</h2>
@@ -151,6 +158,7 @@ nav button span.ico{font-size:18px}
     <div id="resComprar"></div>
   </section>
 
+  <!-- ABA 5: PERFIL & IA -->
   <section id="tab-perfil" class="tab-view">
     <div class="card">
       <h2>👤 Minha Foto Base (Provador)</h2>
@@ -163,8 +171,8 @@ nav button span.ico{font-size:18px}
       <h2>🤖 Chave API Gemini (Gratuita)</h2>
       <input type="password" id="inpGeminiKey" placeholder="AIzaSy...">
       <div class="row">
-        <button type="button" class="btn sm" id="btnSalvarKey">Salvar Chave</button>
-        <button type="button" class="btn sec sm" id="btnTestarKey">Testar Chave</button>
+        <button class="btn sm" id="btnSalvarKey">Salvar Chave</button>
+        <button class="btn sec sm" id="btnTestarKey">Testar Chave</button>
       </div>
       <p id="statusKey" style="font-size:12px;color:var(--mut);margin-top:6px"></p>
     </div>
@@ -174,9 +182,9 @@ nav button span.ico{font-size:18px}
       <label>Firebase Web API Key</label>
       <input type="text" id="inpFbKey" placeholder="Cole sua apiKey do Firebase aqui...">
       <div class="row">
-        <button type="button" class="btn ok sm" id="btnLoginGoogle">Entrar com Google</button>
-        <button type="button" class="btn sec sm" id="btnSyncNuvem">🔄 Recarregar Nuvem</button>
-        <button type="button" class="btn err sm" id="btnLogout">Sair</button>
+        <button class="btn ok sm" id="btnLoginGoogle">Entrar com Google</button>
+        <button class="btn sec sm" id="btnSyncNuvem">🔄 Recarregar Nuvem</button>
+        <button class="btn err sm" id="btnLogout">Sair</button>
       </div>
       <p id="statusCloud" style="font-size:12px;color:var(--mut);margin-top:6px"></p>
     </div>
@@ -184,6 +192,7 @@ nav button span.ico{font-size:18px}
 
 </div>
 
+<!-- MODAL DE CADASTRO / EDIÇÃO DE PEÇA -->
 <div class="modal" id="modalPeca">
   <div class="modal-box">
     <h2 style="margin-bottom:10px">Confirmar Peça</h2>
@@ -216,729 +225,804 @@ nav button span.ico{font-size:18px}
     <label>Cor principal</label>
     <input type="text" id="modCor" placeholder="Ex: Preto, Off-white, Verde musgo">
     <div class="row" style="margin-top:10px;justify-content:flex-end">
-      <button type="button" class="btn sec" id="btnModCancelar">Cancelar</button>
-      <button type="button" class="btn ok" id="btnModSalvar">Salvar Peça</button>
+      <button class="btn sec" id="btnModCancelar">Cancelar</button>
+      <button class="btn ok" id="btnModSalvar">Salvar Peça</button>
     </div>
   </div>
 </div>
 
 <nav>
-  <button type="button" class="active" data-tab="pecas"><span class="ico">👕</span>Peças</button>
-  <button type="button" data-tab="looks"><span class="ico">✨</span>Looks</button>
-  <button type="button" data-tab="mala"><span class="ico">🎒</span>Mala</button>
-  <button type="button" data-tab="comprar"><span class="ico">🛍️</span>Comprar?</button>
-  <button type="button" data-tab="perfil"><span class="ico">👤</span>Perfil</button>
+  <button class="active" data-tab="pecas"><span class="ico">👕</span>Peças</button>
+  <button data-tab="looks"><span class="ico">✨</span>Looks</button>
+  <button data-tab="mala"><span class="ico">🎒</span>Mala</button>
+  <button data-tab="comprar"><span class="ico">🛍️</span>Comprar?</button>
+  <button data-tab="perfil"><span class="ico">👤</span>Perfil</button>
 </nav>
 
 <script>
-function $(id) { return document.getElementById(id); }
+(function() {
+  function $(id) { return document.getElementById(id); }
 
-var state = {
-  pecas: [],
-  proved: {},
-  used: {},
-  baseImg: '',
-  geminiKey: '',
-  fbKey: ''
-};
+  window.onerror = function(msg, src, line) {
+    var b = $('alertBanner');
+    if (b) { b.textContent = 'Aviso (L' + line + '): ' + msg; b.style.display = 'block'; }
+  };
 
-try {
-  state.pecas = JSON.parse(localStorage.getItem('gr_pecas') || '[]');
-  state.proved = JSON.parse(localStorage.getItem('gr_proved') || '{}');
-  state.used = JSON.parse(localStorage.getItem('gr_used') || '{}');
-  state.baseImg = localStorage.getItem('gr_base') || '';
-  state.geminiKey = localStorage.getItem('gr_gemini') || '';
-  state.fbKey = localStorage.getItem('gr_fbkey') || '';
-} catch (e) {}
-
-$('inpGeminiKey').value = state.geminiKey;
-$('inpFbKey').value = state.fbKey;
-if (state.baseImg) {
-  $('imgBasePreview').src = state.baseImg;
-  $('imgBasePreview').style.display = 'block';
-}
-
-function saveLocal() {
-  try {
-    localStorage.setItem('gr_pecas', JSON.stringify(state.pecas));
-    localStorage.setItem('gr_proved', JSON.stringify(state.proved));
-    localStorage.setItem('gr_used', JSON.stringify(state.used));
-    if (state.baseImg) localStorage.setItem('gr_base', state.baseImg);
-    localStorage.setItem('gr_gemini', state.geminiKey);
-    localStorage.setItem('gr_fbkey', state.fbKey);
-  } catch (e) {}
-}
-
-document.querySelectorAll('nav button').forEach(function(btn) {
-  btn.addEventListener('click', function() {
-    document.querySelectorAll('nav button').forEach(function(b) { b.classList.remove('active'); });
-    document.querySelectorAll('.tab-view').forEach(function(v) { v.classList.remove('active'); });
-    btn.classList.add('active');
-    var target = $('tab-' + btn.dataset.tab);
-    if (target) target.classList.add('active');
-    if (btn.dataset.tab === 'looks') atualizarSelectObrigatoria();
+  // NAVEGAÇÃO E CHIPS (INDEPENDENTES DE REDE)
+  document.querySelectorAll('nav button').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      document.querySelectorAll('nav button').forEach(function(b) { b.classList.remove('active'); });
+      document.querySelectorAll('.tab-view').forEach(function(v) { v.classList.remove('active'); });
+      btn.classList.add('active');
+      var target = $('tab-' + btn.dataset.tab);
+      if (target) target.classList.add('active');
+      if (btn.dataset.tab === 'looks') atualizarSelectObrigatoria();
+    });
   });
-});
 
-function setupSingleChips(id) {
-  var el = $(id);
-  if (!el) return;
-  el.querySelectorAll('.chip').forEach(function(c) {
+  function setupSingleChips(id) {
+    var el = $(id);
+    if (!el) return;
+    el.querySelectorAll('.chip').forEach(function(c) {
+      c.addEventListener('click', function() {
+        el.querySelectorAll('.chip').forEach(function(x) { x.classList.remove('on'); });
+        c.classList.add('on');
+      });
+    });
+  }
+  setupSingleChips('grpPeriodo');
+  setupSingleChips('grpClima');
+
+  document.querySelectorAll('#malaDestinos .chip').forEach(function(c) {
+    c.addEventListener('click', function() { c.classList.toggle('on'); });
+  });
+
+  document.querySelectorAll('#filtroCat .chip').forEach(function(c) {
     c.addEventListener('click', function() {
-      el.querySelectorAll('.chip').forEach(function(x) { x.classList.remove('on'); });
+      document.querySelectorAll('#filtroCat .chip').forEach(function(x) { x.classList.remove('on'); });
       c.classList.add('on');
-    });
-  });
-}
-setupSingleChips('grpPeriodo');
-setupSingleChips('grpClima');
-
-document.querySelectorAll('#malaDestinos .chip').forEach(function(c) {
-  c.addEventListener('click', function() { c.classList.toggle('on'); });
-});
-
-document.querySelectorAll('#filtroCat .chip').forEach(function(c) {
-  c.addEventListener('click', function() {
-    document.querySelectorAll('#filtroCat .chip').forEach(function(x) { x.classList.remove('on'); });
-    c.classList.add('on');
-    renderPecas();
-  });
-});
-
-function compressImg(file, maxW) {
-  maxW = maxW || 640;
-  return new Promise(function(res) {
-    var reader = new FileReader();
-    reader.onload = function(e) {
-      var img = new Image();
-      img.onload = function() {
-        var c = document.createElement('canvas');
-        var scale = Math.min(1, maxW / img.width);
-        c.width = img.width * scale;
-        c.height = img.height * scale;
-        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-        res(c.toDataURL('image/jpeg', 0.78));
-      };
-      img.src = e.target.result;
-    };
-    reader.readAsDataURL(file);
-  });
-}
-
-$('btnSalvarKey').addEventListener('click', function() {
-  state.geminiKey = $('inpGeminiKey').value.trim();
-  saveLocal();
-  $('statusKey').textContent = '✅ Chave salva!';
-});
-
-$('btnTestarKey').addEventListener('click', async function() {
-  state.geminiKey = $('inpGeminiKey').value.trim();
-  saveLocal();
-  if (!state.geminiKey) {
-    $('statusKey').textContent = '⚠️ Cole a chave primeiro.';
-    return;
-  }
-  $('statusKey').textContent = '⏳ Testando conexão...';
-  try {
-    var r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?key=' + encodeURIComponent(state.geminiKey));
-    var d = await r.json();
-    if (r.ok && d.models) {
-      var flashModels = d.models
-        .map(function(m) { return m.name.replace('models/', ''); })
-        .filter(function(n) { return n.indexOf('flash') !== -1 && n.indexOf('tts') === -1 && n.indexOf('audio') === -1 && n.indexOf('image') === -1; });
-      $('statusKey').textContent = '✅ Válida! Modelos ativos: ' + (flashModels.slice(0, 3).join(', ') || d.models.length);
-    } else {
-      $('statusKey').textContent = '❌ Erro: ' + ((d.error && d.error.message) || r.status);
-    }
-  } catch (e) {
-    $('statusKey').textContent = '❌ Falha de rede: ' + e.message;
-  }
-});
-
-async function analisarFotoGemini(base64DataUrl) {
-  var key = (state.geminiKey || $('inpGeminiKey').value || '').trim();
-  if (!key) throw new Error('Cole sua Chave API do Gemini na aba Perfil primeiro.');
-  var mime = (base64DataUrl.match(/^data:(.*?);/) || [])[1] || 'image/jpeg';
-  var b64 = base64DataUrl.split(',')[1];
-  var prompt = 'Analise esta peca de roupa, calcado ou acessorio e responda APENAS um JSON valido neste formato exato: {"nome":"nome curto","cat":"cima","sub":"Camiseta oversized","cor":"cor principal"}. Valores validos para cat: cima, baixo, calcado, terceira, acessorio. Valores validos para sub: Camiseta oversized, Camiseta básica, Camisa, Calça cargo, Calça jeans, Bermuda casual, Bermuda de água, Tênis casual, Tênis skate, Chinelo / Sandália, Jaqueta / Sobreposição, Boné / Óculos / Relógio.';
-
-  var modelos = ['gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-3.0-flash', 'gemini-2.5-flash'];
-  try {
-    var listRes = await fetch('https://generativelanguage.googleapis.com/v1beta/models?key=' + encodeURIComponent(key));
-    if (listRes.ok) {
-      var listJson = await listRes.json();
-      var ativos = (listJson.models || [])
-        .filter(function(m) { return (m.supportedGenerationMethods || []).indexOf('generateContent') !== -1; })
-        .map(function(m) { return m.name.replace('models/', ''); })
-        .filter(function(n) { return n.indexOf('flash') !== -1 && n.indexOf('tts') === -1 && n.indexOf('audio') === -1 && n.indexOf('image') === -1 && n.indexOf('lite') === -1; });
-      if (ativos.length) modelos = ativos.slice(0, 4);
-    }
-  } catch (e) {}
-
-  var ultimoErro = '';
-  for (var i = 0; i < modelos.length; i++) {
-    var mod = modelos[i];
-    var ctrl = new AbortController();
-    var timer = setTimeout(function() { ctrl.abort(); }, 12000);
-    try {
-      var res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + mod + ':generateContent?key=' + encodeURIComponent(key), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        signal: ctrl.signal,
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }, { inlineData: { mimeType: mime, data: b64 } }] }]
-        })
-      });
-      clearTimeout(timer);
-      var json = await res.json();
-      if (!res.ok) {
-        ultimoErro = (json.error && json.error.message) || res.statusText;
-        continue;
-      }
-      var txt = (json.candidates && json.candidates[0] && json.candidates[0].content && json.candidates[0].content.parts && json.candidates[0].content.parts[0] && json.candidates[0].content.parts[0].text) || '';
-      var matchJson = txt.match(/\{[\s\S]*\}/);
-      if (matchJson) return JSON.parse(matchJson[0]);
-    } catch (e) {
-      clearTimeout(timer);
-      ultimoErro = e.name === 'AbortError' ? 'Tempo esgotado no modelo ' + mod : e.message;
-    }
-  }
-  throw new Error(ultimoErro || 'Não foi possível classificar a imagem.');
-}
-
-var auth = null, db = null, currentUser = null;
-function initFb() {
-  var apiKey = state.fbKey.trim();
-  if (!apiKey) {
-    $('statusCloud').textContent = 'Cole sua Firebase Web API Key acima para sincronizar na nuvem.';
-    return;
-  }
-  if (typeof firebase === 'undefined') {
-    $('statusCloud').textContent = '⚠️ SDK Firebase indisponível no momento.';
-    return;
-  }
-  try {
-    if (!firebase.apps.length) {
-      firebase.initializeApp({
-        apiKey: apiKey,
-        authDomain: "guarda-roupa-e6716.firebaseapp.com",
-        projectId: "guarda-roupa-e6716",
-        storageBucket: "guarda-roupa-e6716.firebasestorage.app",
-        appId: "1:000000000000:web:000000000000"
-      });
-    }
-    auth = firebase.auth();
-    db = firebase.firestore();
-    auth.onAuthStateChanged(async function(user) {
-      currentUser = user;
-      if (user) {
-        $('cloudDot').classList.add('on');
-        $('cloudStatus').textContent = 'Nuvem ON';
-        $('statusCloud').textContent = '✅ Conectado: ' + user.email;
-        await syncFromCloud();
-      } else {
-        $('cloudDot').classList.remove('on');
-        $('cloudStatus').textContent = 'Local';
-        $('statusCloud').textContent = 'Desconectado da nuvem.';
-      }
-    });
-  } catch (e) {
-    $('statusCloud').textContent = '⚠️ Erro Firebase: ' + e.message;
-  }
-}
-initFb();
-
-async function syncFromCloud() {
-  if (!db || !currentUser) return;
-  $('statusCloud').textContent = '⏳ Buscando peças na nuvem...';
-  var mapCat = {
-    top: 'cima', camiseta: 'cima', camisa: 'cima', blusa: 'cima', cima: 'cima',
-    bottom: 'baixo', calca: 'baixo', bermuda: 'baixo', short: 'baixo', baixo: 'baixo',
-    shoes: 'calcado', tenis: 'calcado', calcado: 'calcado', chinelo: 'calcado',
-    terceira: 'terceira', jaqueta: 'terceira', terceira_peca: 'terceira',
-    acessorio: 'acessorio', acessorios: 'acessorio'
-  };
-  function normalizar(id, raw) {
-    var catRaw = String(raw.cat || raw.categoria || raw.category || raw.tipo || 'cima').toLowerCase();
-    return Object.assign({}, raw, {
-      id: raw.id || id,
-      nome: raw.nome || raw.name || raw.titulo || raw.sub || 'Peça recuperada',
-      cat: mapCat[catRaw] || 'cima',
-      sub: raw.sub || raw.subtipo || raw.tipo || 'Casual',
-      cor: raw.cor || raw.color || 'Neutro',
-      img: raw.img || raw.image || raw.foto || raw.url || raw.base64 || ''
-    });
-  }
-
-  try {
-    var map = new Map(state.pecas.map(function(p) { return [p.id, p]; }));
-    var subs = ['pecas', 'items'];
-    for (var s = 0; s < subs.length; s++) {
-      try {
-        var snap = await db.collection('users').doc(currentUser.uid).collection(subs[s]).get();
-        snap.forEach(function(d) {
-          var item = normalizar(d.id, d.data());
-          map.set(item.id, item);
-        });
-      } catch (e) {}
-    }
-
-    var cols = ['users', 'guarda_roupa'];
-    for (var c = 0; c < cols.length; c++) {
-      try {
-        var dSnap = await db.collection(cols[c]).doc(currentUser.uid).get();
-        if (dSnap.exists) {
-          var d = dSnap.data();
-          var arr = d.pecas || d.items || d.roupas || [];
-          if (Array.isArray(arr)) {
-            arr.forEach(function(raw, idx) {
-              var item = normalizar(raw.id || (cols[c] + '_' + idx), raw);
-              map.set(item.id, item);
-            });
-          }
-          if (d.baseImg && !state.baseImg) state.baseImg = d.baseImg;
-          if (d.proved) state.proved = Object.assign({}, state.proved, d.proved);
-        }
-      } catch (e) {}
-    }
-
-    state.pecas = Array.from(map.values());
-
-    var metaSnap = await db.collection('users').doc(currentUser.uid).collection('meta').doc('dados').get();
-    if (metaSnap.exists) {
-      var m = metaSnap.data();
-      if (m.baseImg) {
-        state.baseImg = m.baseImg;
-        $('imgBasePreview').src = m.baseImg;
-        $('imgBasePreview').style.display = 'block';
-      }
-      if (m.proved) state.proved = Object.assign({}, state.proved, m.proved);
-      if (m.used) state.used = Object.assign({}, state.used, m.used);
-    }
-
-    saveLocal();
-    renderPecas();
-    atualizarSelectObrigatoria();
-    $('statusCloud').textContent = '✅ Sincronizado! Total: ' + state.pecas.length + ' peças.';
-  } catch (e) {
-    $('statusCloud').textContent = '⚠️ Erro ao ler nuvem: ' + e.message;
-  }
-}
-
-async function savePecaCloud(peca) {
-  if (!db || !currentUser) return;
-  try { await db.collection('users').doc(currentUser.uid).collection('pecas').doc(peca.id).set(peca); } catch (e) {}
-}
-async function saveMetaCloud() {
-  if (!db || !currentUser) return;
-  try { await db.collection('users').doc(currentUser.uid).collection('meta').doc('dados').set({ baseImg: state.baseImg, proved: state.proved, used: state.used }); } catch (e) {}
-}
-
-$('btnLoginGoogle').addEventListener('click', async function() {
-  state.fbKey = $('inpFbKey').value.trim();
-  saveLocal();
-  if (!auth) initFb();
-  if (!auth) return;
-  try {
-    await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());
-  } catch (e) {
-    $('statusCloud').textContent = '❌ Erro login: ' + e.message;
-  }
-});
-$('btnSyncNuvem').addEventListener('click', function() { syncFromCloud(); });
-$('btnLogout').addEventListener('click', async function() { if (auth) await auth.signOut(); });
-
-$('inpFotoBase').addEventListener('change', async function(e) {
-  if (!e.target.files[0]) return;
-  state.baseImg = await compressImg(e.target.files[0], 720);
-  $('imgBasePreview').src = state.baseImg;
-  $('imgBasePreview').style.display = 'block';
-  saveLocal();
-  saveMetaCloud();
-});
-
-var tempImg = '';
-function openModal(img, data) {
-  data = data || {};
-  tempImg = img;
-  $('modImg').src = img;
-  $('modNome').value = data.nome || '';
-  $('modCat').value = data.cat || 'cima';
-  $('modSub').value = data.sub || 'Camiseta oversized';
-  $('modCor').value = data.cor || '';
-  $('modalPeca').classList.add('open');
-}
-$('btnModCancelar').addEventListener('click', function() { $('modalPeca').classList.remove('open'); });
-$('btnManualPeca').addEventListener('click', function() {
-  openModal('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="100%" height="100%" fill="%23222631"/><text x="50%" y="50%" fill="%239ca3af" font-size="16" text-anchor="middle">Sem Foto</text></svg>');
-});
-
-$('inpFotoPeca').addEventListener('change', async function(e) {
-  if (!e.target.files[0]) return;
-  var img = await compressImg(e.target.files[0], 512);
-  openModal(img, { nome: '⏳ Analisando com IA...' });
-  try {
-    var parsed = await analisarFotoGemini(img);
-    openModal(img, parsed);
-  } catch (err) {
-    openModal(img, { nome: '' });
-    alert('Aviso IA: ' + err.message + '
-Você pode preencher manualmente nos campos abaixo.');
-  }
-  e.target.value = '';
-});
-
-$('btnModSalvar').addEventListener('click', async function() {
-  var peca = {
-    id: 'p_' + Date.now(),
-    nome: $('modNome').value.trim() || $('modSub').value,
-    cat: $('modCat').value,
-    sub: $('modSub').value,
-    cor: $('modCor').value.trim() || 'Neutro',
-    img: tempImg
-  };
-  state.pecas.unshift(peca);
-  saveLocal();
-  await savePecaCloud(peca);
-  $('modalPeca').classList.remove('open');
-  renderPecas();
-  atualizarSelectObrigatoria();
-});
-
-function calcVersatilidade(p) {
-  var cimas = state.pecas.filter(function(x) { return x.cat === 'cima'; }).length || 1;
-  var baixos = state.pecas.filter(function(x) { return x.cat === 'baixo'; }).length || 1;
-  var calcs = state.pecas.filter(function(x) { return x.cat === 'calcado'; }).length || 1;
-  if (p.cat === 'cima') return baixos * calcs;
-  if (p.cat === 'baixo') return cimas * calcs;
-  if (p.cat === 'calcado') return cimas * baixos;
-  return cimas * baixos;
-}
-
-function renderPecas() {
-  var onChip = document.querySelector('#filtroCat .chip.on');
-  var catFiltro = onChip ? onChip.dataset.cat : 'todas';
-  var list = catFiltro === 'todas' ? state.pecas : state.pecas.filter(function(p) { return p.cat === catFiltro; });
-  $('countPecas').textContent = state.pecas.length;
-  var g = $('gridPecas');
-  if (list.length === 0) {
-    g.innerHTML = '<p style="color:var(--mut);font-size:13px;grid-column:1/-1">Nenhuma peça nesta categoria.</p>';
-    return;
-  }
-  g.innerHTML = list.map(function(p) {
-    return '<div class="item-card">' +
-      '<span class="vers-tag">🔗 ' + calcVersatilidade(p) + ' looks</span>' +
-      '<button type="button" class="del-btn" data-del="' + p.id + '">✕</button>' +
-      '<img src="' + p.img + '">' +
-      '<div class="item-info">' +
-        '<div class="item-title">' + p.nome + '</div>' +
-        '<div class="item-sub">' + p.sub + ' • ' + p.cor + '</div>' +
-      '</div>' +
-    '</div>';
-  }).join('');
-  g.querySelectorAll('[data-del]').forEach(function(b) {
-    b.addEventListener('click', async function() {
-      var id = b.dataset.del;
-      state.pecas = state.pecas.filter(function(x) { return x.id !== id; });
-      saveLocal();
-      if (db && currentUser) { try { await db.collection('users').doc(currentUser.uid).collection('pecas').doc(id).delete(); } catch (e) {} }
       renderPecas();
-      atualizarSelectObrigatoria();
     });
   });
-}
-renderPecas();
 
-function atualizarSelectObrigatoria() {
-  var sel = $('selObrigatoria');
-  var atual = sel.value;
-  sel.innerHTML = '<option value="">Todas as peças</option>' + state.pecas.map(function(p) {
-    return '<option value="' + p.id + '">' + p.nome + ' (' + p.cor + ')</option>';
-  }).join('');
-  sel.value = atual;
-}
-atualizarSelectObrigatoria();
+  // ESTADO ÚNICO E PADRONIZADO
+  var state = {
+    pecas: JSON.parse(localStorage.getItem('gr_pecas') || '[]'),
+    proved: JSON.parse(localStorage.getItem('gr_proved') || '{}'),
+    used: JSON.parse(localStorage.getItem('gr_used') || '{}'),
+    baseImg: localStorage.getItem('gr_base') || '',
+    geminiKey: localStorage.getItem('gr_gemini') || '',
+    fbKey: localStorage.getItem('gr_fbkey') || ''
+  };
 
-var allCombos = [], visibleLimit = 6;
-
-function scoreCombo(base, periodo, clima) {
-  var s = 50;
-  var txt = (base.top.nome + ' ' + base.top.cor + ' ' + base.bot.nome + ' ' + base.bot.sub + ' ' + base.bot.cor).toLowerCase();
-  var isBermuda = base.bot.sub.toLowerCase().indexOf('bermuda') !== -1;
-  var isAgua = base.bot.sub.toLowerCase().indexOf('água') !== -1;
-  var isDark = /pret|escuro|chumbo|grafite/.test(txt);
-  var isLight = /branc|off|bege|areia|verde|azul/.test(txt);
-
-  if (clima === 'praia') {
-    if (isAgua) s += 40;
-    else if (isBermuda) s += 25;
-  } else if (clima === 'calor') {
-    if (isBermuda && !isAgua) s += 30;
-    if (isAgua) s -= 15;
-  } else if (clima === 'frio') {
-    if (!isBermuda) s += 35;
-    if (base.terceiras.length > 0) s += 20;
+  $('inpGeminiKey').value = state.geminiKey;
+  $('inpFbKey').value = state.fbKey;
+  if (state.baseImg) {
+    $('imgBasePreview').src = state.baseImg;
+    $('imgBasePreview').style.display = 'block';
   }
 
-  if (periodo === 'dia' && isLight) s += 15;
-  if (periodo === 'noite' && isDark) s += 18;
-  if (state.used[base.key]) s -= 25;
-  return s;
-}
-
-$('btnGerarLooks').addEventListener('click', function() {
-  var cimas = state.pecas.filter(function(p) { return p.cat === 'cima'; });
-  var baixos = state.pecas.filter(function(p) { return p.cat === 'baixo'; });
-  var calcs = state.pecas.filter(function(p) { return p.cat === 'calcado'; });
-  var terceiras = state.pecas.filter(function(p) { return p.cat === 'terceira'; });
-  var acessorios = state.pecas.filter(function(p) { return p.cat === 'acessorio'; });
-
-  if (!cimas.length || !baixos.length || !calcs.length) {
-    $('listaLooks').innerHTML = '<div class="card"><p style="font-size:13px;color:var(--warn)">Cadastre pelo menos 1 parte de cima, 1 parte de baixo e 1 calçado para gerar looks.</p></div>';
-    return;
+  function saveLocal() {
+    try {
+      localStorage.setItem('gr_pecas', JSON.stringify(state.pecas));
+      localStorage.setItem('gr_proved', JSON.stringify(state.proved));
+      localStorage.setItem('gr_used', JSON.stringify(state.used));
+      if (state.baseImg) localStorage.setItem('gr_base', state.baseImg);
+      localStorage.setItem('gr_gemini', state.geminiKey);
+      localStorage.setItem('gr_fbkey', state.fbKey);
+    } catch (e) {}
   }
 
-  var pChip = document.querySelector('#grpPeriodo .chip.on');
-  var cChip = document.querySelector('#grpClima .chip.on');
-  var periodo = pChip ? pChip.dataset.v : 'dia';
-  var clima = cChip ? cChip.dataset.v : 'calor';
-  var obrigId = $('selObrigatoria').value;
-
-  var combos = [];
-  for (var i = 0; i < cimas.length; i++) {
-    for (var j = 0; j < baixos.length; j++) {
-      var top = cimas[i], bot = baixos[j];
-      var compatCalcs = calcs;
-      if (obrigId) {
-        var matchBase = top.id === obrigId || bot.id === obrigId;
-        var matchCalc = calcs.some(function(c) { return c.id === obrigId; });
-        var matchExtra = terceiras.some(function(t) { return t.id === obrigId; }) || acessorios.some(function(a) { return a.id === obrigId; });
-        if (!matchBase && !matchCalc && !matchExtra) continue;
-        if (matchCalc) compatCalcs = calcs.filter(function(c) { return c.id === obrigId; });
-      }
-      var key = top.id + '_' + bot.id;
-      var base = {
-        key: key, top: top, bot: bot,
-        calcs: compatCalcs,
-        terceiras: terceiras,
-        acessorios: acessorios,
-        selCalc: compatCalcs[0],
-        selTerc: (clima === 'frio' && terceiras.length) ? terceiras[0] : null,
-        selAcc: acessorios.length ? acessorios[0] : null
+  function compressImg(file, maxW) {
+    maxW = maxW || 600;
+    return new Promise(function(res) {
+      var reader = new FileReader();
+      reader.onload = function(e) {
+        var img = new Image();
+        img.onload = function() {
+          var c = document.createElement('canvas');
+          var scale = Math.min(1, maxW / img.width);
+          c.width = Math.round(img.width * scale);
+          c.height = Math.round(img.height * scale);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          res(c.toDataURL('image/jpeg', 0.78));
+        };
+        img.src = e.target.result;
       };
-      base.score = scoreCombo(base, periodo, clima);
-      combos.push(base);
+      reader.readAsDataURL(file);
+    });
+  }
+
+  // GEMINI VISION COM DESCOBERTA AUTOMÁTICA E TIMEOUT
+  async function descobrirModelosFlash(key) {
+    var padrao = ['gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-3.0-flash', 'gemini-2.5-flash'];
+    try {
+      var ctrl = new AbortController();
+      var t = setTimeout(function() { ctrl.abort(); }, 6000);
+      var r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?key=' + encodeURIComponent(key), { signal: ctrl.signal });
+      clearTimeout(t);
+      var d = await r.json();
+      if (r.ok && Array.isArray(d.models)) {
+        var ativos = d.models
+          .filter(function(m) {
+            var n = (m.name || '').toLowerCase();
+            var mth = m.supportedGenerationMethods || [];
+            return mth.indexOf('generateContent') !== -1 &&
+                   n.indexOf('flash') !== -1 &&
+                   n.indexOf('tts') === -1 &&
+                   n.indexOf('audio') === -1 &&
+                   n.indexOf('image') === -1 &&
+                   n.indexOf('embedding') === -1;
+          })
+          .map(function(m) { return m.name.replace('models/', ''); })
+          .reverse();
+        if (ativos.length > 0) {
+          return Array.from(new Set(ativos.concat(padrao)));
+        }
+      }
+    } catch (e) {}
+    return padrao;
+  }
+
+  async function analisarFotoGemini(base64DataUrl, modoCompra) {
+    var key = ($('inpGeminiKey').value || state.geminiKey || '').trim();
+    if (!key) throw new Error('Cole sua Chave API do Gemini na aba Perfil primeiro.');
+    state.geminiKey = key;
+    saveLocal();
+
+    var mime = (base64DataUrl.match(/^data:(.*?);/) || [])[1] || 'image/jpeg';
+    var b64 = base64DataUrl.split(',')[1];
+    var prompt = 'Analise esta peca de roupa, calcado ou acessorio e responda APENAS um JSON puro sem markdown neste formato: {"nome":"nome curto descritivo","cat":"cima","sub":"Camiseta oversized","cor":"cor principal"}. Valores validos para cat: cima, baixo, calcado, terceira, acessorio. Valores validos para sub: Camiseta oversized, Camiseta básica, Camisa, Calça cargo, Calça jeans, Bermuda casual, Bermuda de água, Tênis casual, Tênis skate, Chinelo / Sandália, Jaqueta / Sobreposição, Boné / Óculos / Relógio.';
+
+    var modelos = await descobrirModelosFlash(key);
+    var ultimoErro = '';
+
+    for (var i = 0; i < modelos.length; i++) {
+      var mod = modelos[i];
+      try {
+        var ctrl = new AbortController();
+        var timer = setTimeout(function() { ctrl.abort(); }, 12000);
+        var res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + mod + ':generateContent?key=' + encodeURIComponent(key), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: ctrl.signal,
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                { text: prompt },
+                { inline_data: { mime_type: mime, data: b64 } }
+              ]
+            }]
+          })
+        });
+        clearTimeout(timer);
+        var json = await res.json();
+        if (!res.ok) {
+          ultimoErro = (json.error && json.error.message) ? json.error.message : ('HTTP ' + res.status);
+          continue;
+        }
+        var txt = (json.candidates && json.candidates[0] && json.candidates[0].content && json.candidates[0].content.parts && json.candidates[0].content.parts[0] && json.candidates[0].content.parts[0].text) || '';
+        var matchJson = txt.match(/\{[\s\S]*\}/);
+        if (matchJson) {
+          var obj = JSON.parse(matchJson[0]);
+          if (obj && obj.nome) return obj;
+        }
+      } catch (e) {
+        ultimoErro = e.name === 'AbortError' ? 'Tempo esgotado no modelo ' + mod : e.message;
+      }
+    }
+    throw new Error(ultimoErro || 'Nenhum modelo respondeu com dados validos.');
+  }
+
+  $('btnSalvarKey').onclick = function() {
+    state.geminiKey = $('inpGeminiKey').value.trim();
+    saveLocal();
+    $('statusKey').textContent = state.geminiKey ? '✅ Chave salva!' : '⚠️ Campo vazio.';
+  };
+
+  $('btnTestarKey').onclick = async function() {
+    state.geminiKey = $('inpGeminiKey').value.trim();
+    saveLocal();
+    if (!state.geminiKey) { $('statusKey').textContent = '⚠️ Cole a chave primeiro.'; return; }
+    $('statusKey').textContent = '⏳ Testando conexão...';
+    try {
+      var r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?key=' + encodeURIComponent(state.geminiKey));
+      var d = await r.json();
+      if (r.ok && d.models) {
+        var flashes = await descobrirModelosFlash(state.geminiKey);
+        $('statusKey').textContent = '✅ Chave válida! Modelo ativo: ' + flashes[0];
+      } else {
+        $('statusKey').textContent = '❌ Erro: ' + ((d.error && d.error.message) || r.status);
+      }
+    } catch (e) {
+      $('statusKey').textContent = '❌ Falha de rede: ' + e.message;
+    }
+  };
+
+  // FIREBASE COMPAT (SEM TYPE="MODULE")
+  var auth = null, db = null, currentUser = null;
+
+  function initFb() {
+    var apiKey = ($('inpFbKey').value || state.fbKey || '').trim();
+    if (!apiKey) {
+      $('statusCloud').textContent = 'Cole sua Firebase Web API Key acima para conectar na nuvem.';
+      return false;
+    }
+    state.fbKey = apiKey;
+    saveLocal();
+    try {
+      if (typeof firebase === 'undefined') {
+        $('statusCloud').textContent = '⚠️ SDK Firebase não carregou. Verifique sua internet.';
+        return false;
+      }
+      if (!firebase.apps.length) {
+        firebase.initializeApp({
+          apiKey: apiKey,
+          authDomain: "guarda-roupa-e6716.firebaseapp.com",
+          projectId: "guarda-roupa-e6716",
+          storageBucket: "guarda-roupa-e6716.firebasestorage.app",
+          appId: "1:000000000000:web:000000000000"
+        });
+      }
+      auth = firebase.auth();
+      db = firebase.firestore();
+      auth.onAuthStateChanged(async function(user) {
+        currentUser = user;
+        if (user) {
+          $('cloudDot').classList.add('on');
+          $('cloudStatus').textContent = 'Nuvem ON';
+          $('statusCloud').textContent = '✅ Conectado: ' + user.email;
+          await syncFromCloud();
+        } else {
+          $('cloudDot').classList.remove('on');
+          $('cloudStatus').textContent = 'Local';
+          $('statusCloud').textContent = 'Pronto para conectar com Google.';
+        }
+      });
+      return true;
+    } catch (e) {
+      $('statusCloud').textContent = '⚠️ Erro Firebase: ' + e.message;
+      return false;
     }
   }
+  initFb();
 
-  combos.sort(function(a, b) { return b.score - a.score; });
-  allCombos = combos;
-  visibleLimit = 6;
-  renderLooks();
-});
+  async function syncFromCloud() {
+    if (!db || !currentUser) return;
+    $('statusCloud').textContent = '⏳ Sincronizando peças da nuvem...';
+    var mapCat = {
+      top: 'cima', camiseta: 'cima', camisa: 'cima', blusa: 'cima', cima: 'cima',
+      bottom: 'baixo', calca: 'baixo', bermuda: 'baixo', short: 'baixo', baixo: 'baixo',
+      shoes: 'calcado', tenis: 'calcado', calcado: 'calcado', chinelo: 'calcado',
+      terceira: 'terceira', jaqueta: 'terceira', terceira_peca: 'terceira',
+      acessorio: 'acessorio', acessorios: 'acessorio'
+    };
+    function normalizar(id, raw) {
+      var catRaw = String(raw.cat || raw.categoria || raw.category || raw.tipo || 'cima').toLowerCase();
+      return {
+        id: raw.id || id,
+        nome: raw.nome || raw.name || raw.titulo || raw.sub || 'Peça',
+        cat: mapCat[catRaw] || 'cima',
+        sub: raw.sub || raw.subtipo || raw.tipo || 'Casual',
+        cor: raw.cor || raw.color || 'Neutro',
+        img: raw.img || raw.image || raw.foto || raw.url || raw.base64 || ''
+      };
+    }
 
-$('btnMaisLooks').addEventListener('click', function() { visibleLimit += 6; renderLooks(); });
+    try {
+      var map = new Map();
+      state.pecas.forEach(function(p) { map.set(p.id, p); });
 
-function renderLooks() {
-  var cont = $('listaLooks');
-  if (!allCombos.length) {
-    cont.innerHTML = '<div class="card"><p style="font-size:13px;color:var(--mut)">Nenhuma combinação encontrada com esse filtro.</p></div>';
-    $('btnMaisLooks').style.display = 'none';
-    return;
-  }
-  var slice = allCombos.slice(0, visibleLimit);
-  cont.innerHTML = slice.map(function(c, idx) {
-    var provedImg = state.proved[c.key];
-    var usedDate = state.used[c.key];
-    return '<div class="look-card" data-idx="' + idx + '">' +
-      '<div class="look-head"><div class="row">' +
-        (idx < 5 ? '<span class="top-badge">⭐ Top #' + (idx + 1) + '</span>' : '<span class="item-sub">Opção #' + (idx + 1) + '</span>') +
-        (provedImg ? '<span class="proved-badge">✅ Já provado</span>' : '') +
-        (usedDate ? '<span class="item-sub">Usado em ' + usedDate + '</span>' : '') +
-      '</div></div>' +
-      '<div class="look-imgs">' +
-        '<img src="' + c.top.img + '" title="' + c.top.nome + '">' +
-        '<img src="' + c.bot.img + '" title="' + c.bot.nome + '">' +
-        '<img src="' + c.selCalc.img + '" title="' + c.selCalc.nome + '">' +
-      '</div>' +
-      '<div style="font-size:12px;margin-bottom:6px">' +
-        '<strong>' + c.top.nome + '</strong> + <strong>' + c.bot.nome + '</strong> + ' + c.selCalc.nome +
-        (c.selTerc ? ' + 🧥 ' + c.selTerc.nome : '') +
-        (c.selAcc ? ' + ⌚ ' + c.selAcc.nome : '') +
-      '</div>' +
-      '<label>👟 Alternar Calçado (' + c.calcs.length + '):</label>' +
-      '<div class="mini-strip">' +
-        c.calcs.map(function(cal, ci) {
-          return '<img src="' + cal.img + '" class="mini-opt ' + (cal.id === c.selCalc.id ? 'sel' : '') + '" data-pick-calc="' + idx + '_' + ci + '" title="' + cal.nome + '">';
-        }).join('') +
-      '</div>' +
-      (c.terceiras.length ? '<label>🧥 3ª Peça opcional:</label><div class="mini-strip">' +
-        c.terceiras.map(function(t, ti) {
-          return '<img src="' + t.img + '" class="mini-opt ' + (c.selTerc && c.selTerc.id === t.id ? 'sel' : '') + '" data-pick-terc="' + idx + '_' + ti + '" title="' + t.nome + '">';
-        }).join('') + '</div>' : '') +
-      (c.acessorios.length ? '<label>⌚ Acessório opcional:</label><div class="mini-strip">' +
-        c.acessorios.map(function(a, ai) {
-          return '<img src="' + a.img + '" class="mini-opt ' + (c.selAcc && c.selAcc.id === a.id ? 'sel' : '') + '" data-pick-acc="' + idx + '_' + ai + '" title="' + a.nome + '">';
-        }).join('') + '</div>' : '') +
-      '<div class="row" style="margin-top:8px">' +
-        '<button type="button" class="btn sm" data-gemini="' + idx + '">✨ Vestir no Gemini</button>' +
-        '<label class="btn sec sm" style="margin:0;cursor:pointer">📸 Anexar foto<input type="file" accept="image/*" hidden data-attach="' + idx + '"></label>' +
-        '<button type="button" class="btn sec sm" data-used="' + idx + '">📅 Usei hoje</button>' +
-      '</div>' +
-      (provedImg ? '<img src="' + provedImg + '" class="proved-preview">' : '') +
-    '</div>';
-  }).join('');
-
-  $('btnMaisLooks').style.display = visibleLimit < allCombos.length ? 'block' : 'none';
-  $('btnMaisLooks').textContent = '➕ Mostrar mais (' + (allCombos.length - visibleLimit) + ' restantes)';
-
-  cont.querySelectorAll('[data-pick-calc]').forEach(function(el) {
-    el.addEventListener('click', function() {
-      var parts = el.dataset.pickCalc.split('_').map(Number);
-      allCombos[parts[0]].selCalc = allCombos[parts[0]].calcs[parts[1]];
-      renderLooks();
-    });
-  });
-  cont.querySelectorAll('[data-pick-terc]').forEach(function(el) {
-    el.addEventListener('click', function() {
-      var parts = el.dataset.pickTerc.split('_').map(Number);
-      var item = allCombos[parts[0]].terceiras[parts[1]];
-      allCombos[parts[0]].selTerc = (allCombos[parts[0]].selTerc && allCombos[parts[0]].selTerc.id === item.id) ? null : item;
-      renderLooks();
-    });
-  });
-  cont.querySelectorAll('[data-pick-acc]').forEach(function(el) {
-    el.addEventListener('click', function() {
-      var parts = el.dataset.pickAcc.split('_').map(Number);
-      var item = allCombos[parts[0]].acessorios[parts[1]];
-      allCombos[parts[0]].selAcc = (allCombos[parts[0]].selAcc && allCombos[parts[0]].selAcc.id === item.id) ? null : item;
-      renderLooks();
-    });
-  });
-  cont.querySelectorAll('[data-used]').forEach(function(el) {
-    el.addEventListener('click', function() {
-      var c = allCombos[Number(el.dataset.used)];
-      state.used[c.key] = new Date().toLocaleDateString('pt-BR');
-      saveLocal();
-      saveMetaCloud();
-      renderLooks();
-    });
-  });
-  cont.querySelectorAll('[data-attach]').forEach(function(el) {
-    el.addEventListener('change', async function(e) {
-      if (!e.target.files[0]) return;
-      var c = allCombos[Number(el.dataset.attach)];
-      state.proved[c.key] = await compressImg(e.target.files[0], 720);
-      saveLocal();
-      saveMetaCloud();
-      renderLooks();
-    });
-  });
-  cont.querySelectorAll('[data-gemini]').forEach(function(el) {
-    el.addEventListener('click', async function() {
-      var c = allCombos[Number(el.dataset.gemini)];
-      var prompt = 'Vista na pessoa da primeira foto exatamente estas pecas mantendo o rosto, corpo, pose e cenario originais identicos: Parte de cima: ' + c.top.nome + ' (' + c.top.cor + '); Parte de baixo: ' + c.bot.nome + ' (' + c.bot.cor + '); Calcado: ' + c.selCalc.nome + ' (' + c.selCalc.cor + ')' + (c.selTerc ? '; Sobreposicao: ' + c.selTerc.nome : '') + (c.selAcc ? '; Acessorio: ' + c.selAcc.nome : '') + '. Fotografia realista, caimento natural.';
-      try { await navigator.clipboard.writeText(prompt); } catch (e) {}
-      var imgs = [state.baseImg, c.top.img, c.bot.img, c.selCalc.img].filter(Boolean);
-      if (navigator.canShare && imgs.length) {
+      var subs = ['pecas', 'items'];
+      for (var s = 0; s < subs.length; s++) {
         try {
-          var files = await Promise.all(imgs.map(async function(src, k) {
-            var blob = await (await fetch(src)).blob();
-            return new File([blob], 'peca-' + (k + 1) + '.jpg', { type: 'image/jpeg' });
-          }));
-          if (navigator.canShare({ files: files })) {
-            await navigator.share({ files: files, text: prompt });
-            return;
+          var snap = await db.collection('users').doc(currentUser.uid).collection(subs[s]).get();
+          snap.forEach(function(d) {
+            var item = normalizar(d.id, d.data());
+            map.set(item.id, item);
+          });
+        } catch (e) {}
+      }
+
+      var cols = ['users', 'guarda_roupa'];
+      for (var c = 0; c < cols.length; c++) {
+        try {
+          var dSnap = await db.collection(cols[c]).doc(currentUser.uid).get();
+          if (dSnap.exists) {
+            var d = dSnap.data();
+            var arr = d.pecas || d.items || d.roupas || [];
+            if (Array.isArray(arr)) {
+              arr.forEach(function(raw, idx) {
+                var item = normalizar(raw.id || (cols[c] + '_' + idx), raw);
+                map.set(item.id, item);
+              });
+            }
+            if (d.baseImg && !state.baseImg) state.baseImg = d.baseImg;
+            if (d.proved) state.proved = Object.assign({}, state.proved, d.proved);
           }
         } catch (e) {}
       }
-      alert('Prompt copiado! Abra o Gemini, cole o texto e anexe sua foto base + as peças do look.');
-    });
-  });
-}
 
-$('btnGerarMala').addEventListener('click', function() {
-  var dias = Math.max(1, parseInt($('malaDias').value || '3', 10));
-  var dests = Array.from(document.querySelectorAll('#malaDestinos .chip.on')).map(function(c) { return c.dataset.v; });
-  if (!dests.length) {
-    $('resMala').innerHTML = '<div class="card"><p style="font-size:13px;color:var(--warn)">Selecione pelo menos 1 destino acima.</p></div>';
-    return;
-  }
+      state.pecas = Array.from(map.values());
 
-  var cimas = state.pecas.filter(function(p) { return p.cat === 'cima'; });
-  var baixos = state.pecas.filter(function(p) { return p.cat === 'baixo'; });
-  var calcs = state.pecas.filter(function(p) { return p.cat === 'calcado'; });
-  var extras = state.pecas.filter(function(p) { return p.cat === 'terceira' || p.cat === 'acessorio'; });
+      try {
+        var metaSnap = await db.collection('users').doc(currentUser.uid).collection('meta').doc('dados').get();
+        if (metaSnap.exists) {
+          var m = metaSnap.data();
+          if (m.baseImg) {
+            state.baseImg = m.baseImg;
+            $('imgBasePreview').src = m.baseImg;
+            $('imgBasePreview').style.display = 'block';
+          }
+          if (m.proved) state.proved = Object.assign({}, state.proved, m.proved);
+          if (m.used) state.used = Object.assign({}, state.used, m.used);
+        }
+      } catch (e) {}
 
-  var nTops = Math.min(cimas.length, dias + 1);
-  var nBots = Math.min(baixos.length, Math.max(2, Math.ceil(dias / 2)));
-
-  var selBots = [];
-  if (dests.indexOf('praia') !== -1) {
-    selBots = selBots.concat(baixos.filter(function(b) { return b.sub.toLowerCase().indexOf('água') !== -1; }).slice(0, 2));
-  }
-  if (dests.indexOf('cidade') !== -1 || dests.indexOf('praia') !== -1) {
-    selBots = selBots.concat(baixos.filter(function(b) { return b.sub.toLowerCase().indexOf('casual') !== -1; }));
-  }
-  if (dests.indexOf('misto') !== -1 || dests.indexOf('frio') !== -1) {
-    selBots = selBots.concat(baixos.filter(function(b) { return b.sub.toLowerCase().indexOf('bermuda') === -1; }));
-  }
-  selBots = Array.from(new Set(selBots.concat(baixos))).slice(0, nBots);
-
-  var selCalcs = [];
-  if (dests.indexOf('praia') !== -1) {
-    selCalcs = selCalcs.concat(calcs.filter(function(c) { return c.sub.toLowerCase().indexOf('chinelo') !== -1; }).slice(0, 1));
-  }
-  selCalcs = selCalcs.concat(calcs.filter(function(c) { return c.sub.toLowerCase().indexOf('chinelo') === -1; }).slice(0, dests.indexOf('praia') !== -1 ? 1 : 2));
-  selCalcs = Array.from(new Set(selCalcs));
-
-  var selTops = cimas.slice(0, nTops);
-  var selExtras = dests.indexOf('frio') !== -1 ? extras : extras.filter(function(e) { return e.cat === 'acessorio'; });
-  var escolhidas = selTops.concat(selBots, selCalcs, selExtras);
-
-  $('resMala').innerHTML = '<div class="card">' +
-    '<h2>Checklist para ' + dias + ' dia(s) (' + escolhidas.length + ' itens)</h2>' +
-    '<p style="font-size:12px;color:var(--mut);margin-bottom:10px">Essas peças multiplicam entre si formando até <strong>' + (selTops.length * Math.max(1, selBots.length)) + '</strong> looks diferentes.</p>' +
-    '<div class="grid">' +
-      escolhidas.map(function(p) {
-        return '<div class="item-card"><img src="' + p.img + '"><div class="item-info"><div class="item-title">' + p.nome + '</div><div class="item-sub">' + p.sub + '</div></div></div>';
-      }).join('') +
-    '</div>' +
-  '</div>';
-});
-
-$('inpComprar').addEventListener('change', async function(e) {
-  if (!e.target.files[0]) return;
-  var img = await compressImg(e.target.files[0], 512);
-  $('resComprar').innerHTML = '<div class="card"><p style="font-size:13px">⏳ Analisando compatibilidade com seu armário...</p></div>';
-  try {
-    var item = await analisarFotoGemini(img);
-    var novosLooks = calcVersatilidade(item);
-    $('resComprar').innerHTML = '<div class="card">' +
-      '<div class="row">' +
-        '<img src="' + img + '" style="width:90px;height:110px;object-fit:cover;border-radius:10px">' +
-        '<div style="flex:1">' +
-          '<div style="font-weight:700;font-size:14px">' + item.nome + '</div>' +
-          '<div style="font-size:12px;color:var(--mut);margin:4px 0">' + item.sub + ' • ' + item.cor + '</div>' +
-          '<div style="font-size:13px;color:var(--ok);font-weight:700">✨ Desbloqueia ' + novosLooks + ' looks novos!</div>' +
-        '</div>' +
-      '</div>' +
-      '<button type="button" class="btn ok sm" style="margin-top:10px;width:100%" id="btnAddCompra">+ Comprei! Adicionar ao Guarda-Roupa</button>' +
-    '</div>';
-    $('btnAddCompra').addEventListener('click', async function() {
-      var nova = { id: 'p_' + Date.now(), nome: item.nome, cat: item.cat, sub: item.sub, cor: item.cor, img: img };
-      state.pecas.unshift(nova);
       saveLocal();
-      await savePecaCloud(nova);
       renderPecas();
       atualizarSelectObrigatoria();
-      $('resComprar').innerHTML = '<div class="card"><p style="color:var(--ok);font-size:13px">✅ Peça adicionada ao seu guarda-roupa!</p></div>';
-    });
-  } catch (err) {
-    $('resComprar').innerHTML = '<div class="card"><p style="color:var(--err);font-size:13px">❌ ' + err.message + '</p></div>';
+      $('statusCloud').textContent = '✅ Sincronizado! ' + state.pecas.length + ' peças carregadas.';
+    } catch (e) {
+      $('statusCloud').textContent = '⚠️ Erro ao ler nuvem: ' + e.message;
+    }
   }
-  e.target.value = '';
-});
+
+  async function savePecaCloud(peca) {
+    if (!db || !currentUser) return;
+    try { await db.collection('users').doc(currentUser.uid).collection('pecas').doc(peca.id).set(peca); } catch (e) {}
+  }
+
+  async function saveMetaCloud() {
+    if (!db || !currentUser) return;
+    try {
+      await db.collection('users').doc(currentUser.uid).collection('meta').doc('dados').set({
+        baseImg: state.baseImg,
+        proved: state.proved,
+        used: state.used
+      });
+    } catch (e) {}
+  }
+
+  $('btnLoginGoogle').onclick = async function() {
+    if (!auth && !initFb()) return;
+    try {
+      var provider = new firebase.auth.GoogleAuthProvider();
+      await auth.signInWithPopup(provider);
+    } catch (e) {
+      $('statusCloud').textContent = '❌ Erro login: ' + e.message;
+    }
+  };
+  $('btnSyncNuvem').onclick = function() {
+    if (!auth) initFb();
+    syncFromCloud();
+  };
+  $('btnLogout').onclick = async function() {
+    if (auth) await auth.signOut();
+  };
+
+  $('inpFotoBase').onchange = async function(e) {
+    if (!e.target.files[0]) return;
+    state.baseImg = await compressImg(e.target.files[0], 720);
+    $('imgBasePreview').src = state.baseImg;
+    $('imgBasePreview').style.display = 'block';
+    saveLocal();
+    saveMetaCloud();
+  };
+
+  // CADASTRO DE PEÇAS (FOTO + IA E MANUAL)
+  var tempImg = '';
+  function openModal(img, data) {
+    data = data || {};
+    tempImg = img;
+    $('modImg').src = img;
+    $('modNome').value = data.nome || '';
+    $('modCat').value = data.cat || 'cima';
+    $('modSub').value = data.sub || 'Camiseta oversized';
+    $('modCor').value = data.cor || '';
+    $('modalPeca').classList.add('open');
+  }
+  $('btnModCancelar').onclick = function() { $('modalPeca').classList.remove('open'); };
+  $('btnManualPeca').onclick = function() {
+    openModal('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="100%" height="100%" fill="%23222631"/><text x="50%" y="50%" fill="%239ca3af" font-size="16" text-anchor="middle">Sem Foto</text></svg>');
+  };
+
+  $('inpFotoPeca').onchange = async function(e) {
+    if (!e.target.files[0]) return;
+    var img = await compressImg(e.target.files[0], 512);
+    openModal(img, { nome: '⏳ Analisando com IA...' });
+    try {
+      var parsed = await analisarFotoGemini(img, false);
+      openModal(img, parsed);
+    } catch (err) {
+      openModal(img, { nome: '' });
+      alert('Aviso IA: ' + err.message + '
+Você pode preencher manualmente nos campos abaixo.');
+    }
+    e.target.value = '';
+  };
+
+  $('btnModSalvar').onclick = async function() {
+    var peca = {
+      id: 'p_' + Date.now(),
+      nome: $('modNome').value.trim() || $('modSub').value,
+      cat: $('modCat').value,
+      sub: $('modSub').value,
+      cor: $('modCor').value.trim() || 'Neutro',
+      img: tempImg
+    };
+    state.pecas.unshift(peca);
+    saveLocal();
+    await savePecaCloud(peca);
+    $('modalPeca').classList.remove('open');
+    renderPecas();
+    atualizarSelectObrigatoria();
+  };
+
+  function calcVersatilidade(p) {
+    var cimas = state.pecas.filter(function(x) { return x.cat === 'cima'; }).length || 1;
+    var baixos = state.pecas.filter(function(x) { return x.cat === 'baixo'; }).length || 1;
+    var calcs = state.pecas.filter(function(x) { return x.cat === 'calcado'; }).length || 1;
+    if (p.cat === 'cima') return baixos * calcs;
+    if (p.cat === 'baixo') return cimas * calcs;
+    if (p.cat === 'calcado') return cimas * baixos;
+    return cimas * baixos;
+  }
+
+  function renderPecas() {
+    var onChip = document.querySelector('#filtroCat .chip.on');
+    var catFiltro = onChip ? onChip.dataset.cat : 'todas';
+    var list = catFiltro === 'todas' ? state.pecas : state.pecas.filter(function(p) { return p.cat === catFiltro; });
+    $('countPecas').textContent = state.pecas.length;
+    var g = $('gridPecas');
+    if (list.length === 0) {
+      g.innerHTML = '<p style="color:var(--mut);font-size:13px;grid-column:1/-1">Nenhuma peça nesta categoria.</p>';
+      return;
+    }
+    g.innerHTML = list.map(function(p) {
+      return '<div class="item-card">' +
+        '<span class="vers-tag">🔗 ' + calcVersatilidade(p) + ' looks</span>' +
+        '<button class="del-btn" data-del="' + p.id + '">✕</button>' +
+        '<img src="' + p.img + '">' +
+        '<div class="item-info">' +
+          '<div class="item-title">' + p.nome + '</div>' +
+          '<div class="item-sub">' + p.sub + ' • ' + p.cor + '</div>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+
+    g.querySelectorAll('[data-del]').forEach(function(b) {
+      b.onclick = async function() {
+        var id = b.dataset.del;
+        state.pecas = state.pecas.filter(function(x) { return x.id !== id; });
+        saveLocal();
+        if (db && currentUser) {
+          try { await db.collection('users').doc(currentUser.uid).collection('pecas').doc(id).delete(); } catch (e) {}
+        }
+        renderPecas();
+        atualizarSelectObrigatoria();
+      };
+    });
+  }
+  renderPecas();
+
+  function atualizarSelectObrigatoria() {
+    var sel = $('selObrigatoria');
+    var atual = sel.value;
+    sel.innerHTML = '<option value="">Todas as peças</option>' + state.pecas.map(function(p) {
+      return '<option value="' + p.id + '">' + p.nome + ' (' + p.cor + ')</option>';
+    }).join('');
+    sel.value = atual;
+  }
+  atualizarSelectObrigatoria();
+
+  // GERADOR DE LOOKS AGRUPADOS + TOP 5
+  var allCombos = [], visibleLimit = 6;
+
+  function scoreCombo(base, periodo, clima) {
+    var s = 50;
+    var txt = (base.top.nome + ' ' + base.top.cor + ' ' + base.bot.nome + ' ' + base.bot.sub + ' ' + base.bot.cor).toLowerCase();
+    var isBermuda = base.bot.sub.toLowerCase().indexOf('bermuda') !== -1;
+    var isAgua = base.bot.sub.toLowerCase().indexOf('água') !== -1;
+    var isDark = /pret|escuro|chumbo|grafite/.test(txt);
+    var isLight = /branc|off|bege|areia|verde|azul/.test(txt);
+
+    if (clima === 'praia') {
+      if (isAgua) s += 40;
+      else if (isBermuda) s += 25;
+    } else if (clima === 'calor') {
+      if (isBermuda && !isAgua) s += 30;
+      if (isAgua) s -= 15;
+    } else if (clima === 'frio') {
+      if (!isBermuda) s += 35;
+      if (base.terceiras.length > 0) s += 20;
+    }
+
+    if (periodo === 'dia' && isLight) s += 15;
+    if (periodo === 'noite' && isDark) s += 18;
+    if (state.used[base.key]) s -= 25;
+    return s;
+  }
+
+  $('btnGerarLooks').onclick = function() {
+    var cimas = state.pecas.filter(function(p) { return p.cat === 'cima'; });
+    var baixos = state.pecas.filter(function(p) { return p.cat === 'baixo'; });
+    var calcs = state.pecas.filter(function(p) { return p.cat === 'calcado'; });
+    var terceiras = state.pecas.filter(function(p) { return p.cat === 'terceira'; });
+    var acessorios = state.pecas.filter(function(p) { return p.cat === 'acessorio'; });
+
+    if (!cimas.length || !baixos.length || !calcs.length) {
+      $('listaLooks').innerHTML = '<div class="card"><p style="font-size:13px;color:var(--warn)">Cadastre pelo menos 1 parte de cima, 1 parte de baixo e 1 calçado para gerar looks.</p></div>';
+      return;
+    }
+
+    var pChip = document.querySelector('#grpPeriodo .chip.on');
+    var cChip = document.querySelector('#grpClima .chip.on');
+    var periodo = pChip ? pChip.dataset.v : 'dia';
+    var clima = cChip ? cChip.dataset.v : 'calor';
+    var obrigId = $('selObrigatoria').value;
+
+    var combos = [];
+    for (var i = 0; i < cimas.length; i++) {
+      for (var j = 0; j < baixos.length; j++) {
+        var top = cimas[i];
+        var bot = baixos[j];
+        var compatCalcs = calcs;
+        if (obrigId) {
+          var matchBase = top.id === obrigId || bot.id === obrigId;
+          var matchCalc = calcs.some(function(c) { return c.id === obrigId; });
+          var matchExtra = terceiras.some(function(t) { return t.id === obrigId; }) || acessorios.some(function(a) { return a.id === obrigId; });
+          if (!matchBase && !matchCalc && !matchExtra) continue;
+          if (matchCalc) compatCalcs = calcs.filter(function(c) { return c.id === obrigId; });
+        }
+        var key = top.id + '_' + bot.id;
+        var base = {
+          key: key,
+          top: top,
+          bot: bot,
+          calcs: compatCalcs,
+          terceiras: terceiras,
+          acessorios: acessorios,
+          selCalc: compatCalcs[0],
+          selTerc: (clima === 'frio' && terceiras.length) ? terceiras[0] : null,
+          selAcc: acessorios.length ? acessorios[0] : null
+        };
+        base.score = scoreCombo(base, periodo, clima);
+        combos.push(base);
+      }
+    }
+
+    combos.sort(function(a, b) { return b.score - a.score; });
+    allCombos = combos;
+    visibleLimit = 6;
+    renderLooks();
+  };
+
+  $('btnMaisLooks').onclick = function() {
+    visibleLimit += 6;
+    renderLooks();
+  };
+
+  function renderLooks() {
+    var cont = $('listaLooks');
+    if (!allCombos.length) {
+      cont.innerHTML = '<div class="card"><p style="font-size:13px;color:var(--mut)">Nenhuma combinação encontrada com esse filtro.</p></div>';
+      $('btnMaisLooks').style.display = 'none';
+      return;
+    }
+    var slice = allCombos.slice(0, visibleLimit);
+    cont.innerHTML = slice.map(function(c, idx) {
+      var provedImg = state.proved[c.key];
+      var usedDate = state.used[c.key];
+      var tercHtml = '';
+      if (c.terceiras.length) {
+        tercHtml = '<label>🧥 3ª Peça opcional:</label><div class="mini-strip">' +
+          c.terceiras.map(function(t, ti) {
+            var isSel = c.selTerc && c.selTerc.id === t.id ? 'sel' : '';
+            return '<img src="' + t.img + '" class="mini-opt ' + isSel + '" data-pick-terc="' + idx + '_' + ti + '" title="' + t.nome + '">';
+          }).join('') + '</div>';
+      }
+      var accHtml = '';
+      if (c.acessorios.length) {
+        accHtml = '<label>⌚ Acessório opcional:</label><div class="mini-strip">' +
+          c.acessorios.map(function(a, ai) {
+            var isSel = c.selAcc && c.selAcc.id === a.id ? 'sel' : '';
+            return '<img src="' + a.img + '" class="mini-opt ' + isSel + '" data-pick-acc="' + idx + '_' + ai + '" title="' + a.nome + '">';
+          }).join('') + '</div>';
+      }
+      return '<div class="look-card">' +
+        '<div class="look-head"><div class="row">' +
+          (idx < 5 ? '<span class="top-badge">⭐ Top #' + (idx + 1) + '</span>' : '<span class="item-sub">Opção #' + (idx + 1) + '</span>') +
+          (provedImg ? '<span class="proved-badge">✅ Já provado</span>' : '') +
+          (usedDate ? '<span class="item-sub">Usado em ' + usedDate + '</span>' : '') +
+        '</div></div>' +
+        '<div class="look-imgs">' +
+          '<img src="' + c.top.img + '" title="' + c.top.nome + '">' +
+          '<img src="' + c.bot.img + '" title="' + c.bot.nome + '">' +
+          '<img src="' + c.selCalc.img + '" title="' + c.selCalc.nome + '">' +
+        '</div>' +
+        '<div style="font-size:12px;margin-bottom:6px">' +
+          '<strong>' + c.top.nome + '</strong> + <strong>' + c.bot.nome + '</strong> + ' + c.selCalc.nome +
+          (c.selTerc ? ' + 🧥 ' + c.selTerc.nome : '') +
+          (c.selAcc ? ' + ⌚ ' + c.selAcc.nome : '') +
+        '</div>' +
+        '<label>👟 Alternar Calçado (' + c.calcs.length + '):</label>' +
+        '<div class="mini-strip">' +
+          c.calcs.map(function(cal, ci) {
+            var isSel = cal.id === c.selCalc.id ? 'sel' : '';
+            return '<img src="' + cal.img + '" class="mini-opt ' + isSel + '" data-pick-calc="' + idx + '_' + ci + '" title="' + cal.nome + '">';
+          }).join('') +
+        '</div>' +
+        tercHtml + accHtml +
+        '<div class="row" style="margin-top:8px">' +
+          '<button class="btn sm" data-gemini="' + idx + '">✨ Vestir no Gemini</button>' +
+          '<label class="btn sec sm" style="margin:0;cursor:pointer">📸 Anexar foto<input type="file" accept="image/*" hidden data-attach="' + idx + '"></label>' +
+          '<button class="btn sec sm" data-used="' + idx + '">📅 Usei hoje</button>' +
+        '</div>' +
+        (provedImg ? '<img src="' + provedImg + '" class="proved-preview">' : '') +
+      '</div>';
+    }).join('');
+
+    $('btnMaisLooks').style.display = visibleLimit < allCombos.length ? 'block' : 'none';
+    $('btnMaisLooks').textContent = '➕ Mostrar mais (' + (allCombos.length - visibleLimit) + ' restantes)';
+
+    cont.querySelectorAll('[data-pick-calc]').forEach(function(el) {
+      el.onclick = function() {
+        var parts = el.dataset.pickCalc.split('_').map(Number);
+        allCombos[parts[0]].selCalc = allCombos[parts[0]].calcs[parts[1]];
+        renderLooks();
+      };
+    });
+    cont.querySelectorAll('[data-pick-terc]').forEach(function(el) {
+      el.onclick = function() {
+        var parts = el.dataset.pickTerc.split('_').map(Number);
+        var item = allCombos[parts[0]].terceiras[parts[1]];
+        allCombos[parts[0]].selTerc = (allCombos[parts[0]].selTerc && allCombos[parts[0]].selTerc.id === item.id) ? null : item;
+        renderLooks();
+      };
+    });
+    cont.querySelectorAll('[data-pick-acc]').forEach(function(el) {
+      el.onclick = function() {
+        var parts = el.dataset.pickAcc.split('_').map(Number);
+        var item = allCombos[parts[0]].acessorios[parts[1]];
+        allCombos[parts[0]].selAcc = (allCombos[parts[0]].selAcc && allCombos[parts[0]].selAcc.id === item.id) ? null : item;
+        renderLooks();
+      };
+    });
+    cont.querySelectorAll('[data-used]').forEach(function(el) {
+      el.onclick = function() {
+        var c = allCombos[Number(el.dataset.used)];
+        state.used[c.key] = new Date().toLocaleDateString('pt-BR');
+        saveLocal();
+        saveMetaCloud();
+        renderLooks();
+      };
+    });
+    cont.querySelectorAll('[data-attach]').forEach(function(el) {
+      el.onchange = async function(e) {
+        if (!e.target.files[0]) return;
+        var c = allCombos[Number(el.dataset.attach)];
+        state.proved[c.key] = await compressImg(e.target.files[0], 720);
+        saveLocal();
+        saveMetaCloud();
+        renderLooks();
+      };
+    });
+    cont.querySelectorAll('[data-gemini]').forEach(function(el) {
+      el.onclick = async function() {
+        var c = allCombos[Number(el.dataset.gemini)];
+        var prompt = 'Vista na pessoa da primeira foto exatamente estas pecas mantendo o rosto, corpo, pose e cenario originais identicos: Parte de cima: ' + c.top.nome + ' (' + c.top.cor + '); Parte de baixo: ' + c.bot.nome + ' (' + c.bot.cor + '); Calcado: ' + c.selCalc.nome + ' (' + c.selCalc.cor + ')' + (c.selTerc ? '; Sobreposicao: ' + c.selTerc.nome : '') + (c.selAcc ? '; Acessorio: ' + c.selAcc.nome : '') + '. Fotografia realista, caimento natural.';
+        try { await navigator.clipboard.writeText(prompt); } catch (e) {}
+        var imgs = [state.baseImg, c.top.img, c.bot.img, c.selCalc.img].filter(Boolean);
+        if (navigator.canShare && imgs.length) {
+          try {
+            var files = await Promise.all(imgs.map(async function(src, k) {
+              var blob = await (await fetch(src)).blob();
+              return new File([blob], 'peca-' + (k + 1) + '.jpg', { type: 'image/jpeg' });
+            }));
+            if (navigator.canShare({ files: files })) {
+              await navigator.share({ files: files, text: prompt });
+              return;
+            }
+          } catch (e) {}
+        }
+        alert('Prompt copiado! Abra o Gemini, cole o texto e anexe sua foto base + as peças do look.');
+      };
+    });
+  }
+
+  // PLANEJADOR DE MALA (MÚLTIPLA ESCOLHA)
+  $('btnGerarMala').onclick = function() {
+    var dias = Math.max(1, parseInt($('malaDias').value || '3', 10));
+    var dests = Array.from(document.querySelectorAll('#malaDestinos .chip.on')).map(function(c) { return c.dataset.v; });
+    if (!dests.length) {
+      $('resMala').innerHTML = '<div class="card"><p style="font-size:13px;color:var(--warn)">Selecione pelo menos 1 destino acima.</p></div>';
+      return;
+    }
+
+    var cimas = state.pecas.filter(function(p) { return p.cat === 'cima'; });
+    var baixos = state.pecas.filter(function(p) { return p.cat === 'baixo'; });
+    var calcs = state.pecas.filter(function(p) { return p.cat === 'calcado'; });
+    var extras = state.pecas.filter(function(p) { return p.cat === 'terceira' || p.cat === 'acessorio'; });
+
+    var nTops = Math.min(cimas.length, dias + 1);
+    var nBots = Math.min(baixos.length, Math.max(2, Math.ceil(dias / 2)));
+
+    var selBots = [];
+    if (dests.indexOf('praia') !== -1) {
+      selBots = selBots.concat(baixos.filter(function(b) { return b.sub.toLowerCase().indexOf('água') !== -1; }).slice(0, 2));
+    }
+    if (dests.indexOf('cidade') !== -1 || dests.indexOf('praia') !== -1) {
+      selBots = selBots.concat(baixos.filter(function(b) { return b.sub.toLowerCase().indexOf('casual') !== -1; }));
+    }
+    if (dests.indexOf('misto') !== -1 || dests.indexOf('frio') !== -1) {
+      selBots = selBots.concat(baixos.filter(function(b) { return b.sub.toLowerCase().indexOf('bermuda') === -1; }));
+    }
+    selBots = Array.from(new Set(selBots.concat(baixos))).slice(0, nBots);
+
+    var selCalcs = [];
+    if (dests.indexOf('praia') !== -1) {
+      selCalcs = selCalcs.concat(calcs.filter(function(c) { return c.sub.toLowerCase().indexOf('chinelo') !== -1; }).slice(0, 1));
+    }
+    selCalcs = selCalcs.concat(calcs.filter(function(c) { return c.sub.toLowerCase().indexOf('chinelo') === -1; }).slice(0, dests.indexOf('praia') !== -1 ? 1 : 2));
+    selCalcs = Array.from(new Set(selCalcs));
+
+    var selTops = cimas.slice(0, nTops);
+    var selExtras = dests.indexOf('frio') !== -1 ? extras : extras.filter(function(e) { return e.cat === 'acessorio'; });
+    var escolhidas = [].concat(selTops, selBots, selCalcs, selExtras);
+
+    $('resMala').innerHTML = '<div class="card">' +
+      '<h2>Checklist para ' + dias + ' dia(s) (' + escolhidas.length + ' itens)</h2>' +
+      '<p style="font-size:12px;color:var(--mut);margin-bottom:10px">Essas peças multiplicam entre si formando até <strong>' + (selTops.length * Math.max(1, selBots.length)) + '</strong> looks diferentes sem excesso de peso.</p>' +
+      '<div class="grid">' +
+        escolhidas.map(function(p) {
+          return '<div class="item-card">' +
+            '<img src="' + p.img + '">' +
+            '<div class="item-info">' +
+              '<div class="item-title">' + p.nome + '</div>' +
+              '<div class="item-sub">' + p.sub + '</div>' +
+            '</div>' +
+          '</div>';
+        }).join('') +
+      '</div>' +
+    '</div>';
+  };
+
+  // SIMULADOR COMPRAR?
+  $('inpComprar').onchange = async function(e) {
+    if (!e.target.files[0]) return;
+    var img = await compressImg(e.target.files[0], 512);
+    $('resComprar').innerHTML = '<div class="card"><p style="font-size:13px">⏳ Analisando compatibilidade com seu armário...</p></div>';
+    try {
+      var item = await analisarFotoGemini(img, true);
+      var novosLooks = calcVersatilidade(item);
+      $('resComprar').innerHTML = '<div class="card">' +
+        '<div class="row">' +
+          '<img src="' + img + '" style="width:90px;height:110px;object-fit:cover;border-radius:10px">' +
+          '<div style="flex:1">' +
+            '<div style="font-weight:700;font-size:14px">' + item.nome + '</div>' +
+            '<div style="font-size:12px;color:var(--mut);margin:4px 0">' + item.sub + ' • ' + item.cor + '</div>' +
+            '<div style="font-size:13px;color:var(--ok);font-weight:700">✨ Desbloqueia ' + novosLooks + ' looks novos com suas peças atuais!</div>' +
+          '</div>' +
+        '</div>' +
+        '<button class="btn ok sm" style="margin-top:10px;width:100%" id="btnAddCompra">+ Comprei! Adicionar ao Guarda-Roupa</button>' +
+      '</div>';
+
+      $('btnAddCompra').onclick = async function() {
+        var nova = { id: 'p_' + Date.now(), nome: item.nome, cat: item.cat, sub: item.sub, cor: item.cor, img: img };
+        state.pecas.unshift(nova);
+        saveLocal();
+        await savePecaCloud(nova);
+        renderPecas();
+        atualizarSelectObrigatoria();
+        $('resComprar').innerHTML = '<div class="card"><p style="color:var(--ok);font-size:13px">✅ Peça adicionada ao seu guarda-roupa!</p></div>';
+      };
+    } catch (err) {
+      $('resComprar').innerHTML = '<div class="card"><p style="color:var(--err);font-size:13px">❌ ' + err.message + '</p></div>';
+    }
+    e.target.value = '';
+  };
+})();
 </script>
 </body>
 </html>
