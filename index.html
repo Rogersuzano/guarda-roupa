@@ -313,7 +313,7 @@ async function analisarFotoGemini(base64Data) {
   for (var i = 0; i < modelos.length; i++) {
     var m = modelos[i];
     var ctrl = new AbortController();
-    var timer = setTimeout(function() { ctrl.abort(); }, 12000);
+    var timer = setTimeout(function() { ctrl.abort(); }, 6000);
     try {
       var r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent?key=' + encodeURIComponent(key), {
         method: 'POST',
@@ -457,7 +457,7 @@ $('btnLogout').onclick = async function() { if (auth) await auth.signOut(); };
 
 $('inpFotoBase').onchange = async function(e) {
   if (!e.target.files[0]) return;
-  state.baseImg = await compressImg(e.target.files[0], 720);
+  state.baseImg = await compressImg(e.target.files[0], 384);
   $('imgBasePreview').src = state.baseImg;
   $('imgBasePreview').style.display = 'block';
   saveLocal();
